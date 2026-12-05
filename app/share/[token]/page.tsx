@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { cleanClientProse, clientExcerpt, conceptExcerpt, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, conceptExcerpt, latestTimelines, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { expandBudgetItems } from "@/lib/export/budget.js";
 
 export const runtime = "nodejs";
@@ -54,7 +54,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   const budgetLines = expandBudgetItems(items.filter((m) => m.type === "budget_line")).map((l, i) => ({ id: String(i), ...l }));
   const totals = new Map<string, number>();
   for (const l of budgetLines) if (l.total != null && l.currency) totals.set(l.currency, (totals.get(l.currency) ?? 0) + l.total);
-  const timeline = items.filter((m) => m.type === "timeline");
+  const timeline = latestTimelines(items);
   const deliverables = items.filter((m) => (m.content as Record<string, unknown> | null)?.deliverable === true);
   const dateStr = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 

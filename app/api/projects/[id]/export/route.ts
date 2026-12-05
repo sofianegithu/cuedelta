@@ -2,7 +2,7 @@ import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { buildRecapPdf } from "@/lib/export/recap-pdf.js";
 import { expandBudgetItems } from "@/lib/export/budget.js";
-import { cleanClientProse, clientExcerpt, conceptExcerpt, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, conceptExcerpt, latestTimelines, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "@/lib/export/xlsx.js";
 
 export const runtime = "nodejs";
@@ -65,8 +65,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
 
   if (type === "runofshow") {
-    const entries = items
-      .filter((m) => m.type === "timeline")
+    const entries = latestTimelines(items)
       .map((m) => ({ title: m.title, detail: timelineDetail(m), updated: new Date(m.updated_at).toLocaleDateString("en-GB") }));
     const buf = await buildRunOfShowXlsx(entries, meta);
     return new Response(new Uint8Array(buf), {
@@ -128,7 +127,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       summary,
       concepts,
       budgetLines: expandBudgetItems(items.filter((m) => m.type === "budget_line")),
-      timeline: items.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) })),
+      timeline: latestTimelines(items).map((m) => ({ title: m.title, detail: timelineDetail(m) })),
       openDecisions,
       nextSteps,
     },

@@ -2,7 +2,7 @@
 // Usage: node scripts/render-exports.mjs <projectId>
 import { readFileSync, writeFileSync } from "fs";
 import { buildRecapPdf } from "../lib/export/recap-pdf.js";
-import { cleanClientProse, clientExcerpt, conceptExcerpt, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "../lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, conceptExcerpt, latestTimelines, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "../lib/export/clean.js";
 import { expandBudgetItems } from "../lib/export/budget.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "../lib/export/xlsx.js";
 
@@ -42,7 +42,7 @@ const concepts = _pc ? [{ title: _pc.title, body: _pc.body, recommended: true }]
 });
 const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).replace(/^(.{155,}?)\s\S*$/, "$1…") }));
 const budgetLines = expandBudgetItems(memory.filter((m) => m.type === "budget_line"));
-const timeline = memory.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) }));
+const timeline = latestTimelines(memory).map((m) => ({ title: m.title, detail: timelineDetail(m) }));
 const nextSteps = [
   openDecisions.length ? `Approve or revise the ${openDecisions.length} open decisions in the project room.` : null,
   budgetLines.length ? "Confirm the budget totals and assumptions with the client." : null,
