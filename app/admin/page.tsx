@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { loadDashboard, type Dashboard } from "@/lib/admin-data";
 
@@ -74,7 +75,7 @@ export default async function AdminPage() {
       <Section title="Overview">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Stat label="Workspaces" value={num(d.totalAgencies)} sub={`${d.signups.total14} new in 14 days`} />
-          <Stat label="Waitlist" value={num(d.signups.waitlist)} />
+          <Link href="/admin/waitlist" className="block hover:opacity-80 transition"><Stat label="Waitlist" value={num(d.signups.waitlist)} /></Link>
           <Stat label="Spend today" value={usd(cap.today.usd, 4)} sub={cap.today.budget ? `budget ${usd(cap.today.budget)} (${cap.today.level})` : "no daily budget set"} color={LEVEL_COLOR[cap.today.level]} />
           <Stat label="Spend this month" value={usd(cap.month.usd, 4)} sub={cap.month.budget ? `budget ${usd(cap.month.budget)} (${cap.month.level})` : "no monthly budget set"} color={LEVEL_COLOR[cap.month.level]} />
         </div>

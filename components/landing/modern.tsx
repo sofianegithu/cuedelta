@@ -10,6 +10,7 @@ import { GithubLink, GithubMark } from "@/components/landing/github";
 import { Logo } from "@/components/landing/logo";
 import { MotionRoot, Reveal } from "@/components/landing/motion";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { WaitlistInline } from "@/components/landing/waitlist-inline";
 import { REPO_URL } from "@/lib/brand";
 
 export type Look = "stage" | "studio";
@@ -219,6 +220,15 @@ export function ModernLanding({ look }: { look: Look }) {
               <Link href="/signup" className="group inline-flex items-center justify-center gap-2 rounded-full px-7 h-12 font-medium text-white" style={{ background: "var(--mx-grad)" }}>Start free <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
               <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full border mx-ln px-6 h-12 font-medium hover:bg-[var(--mx-card2)] transition"><GithubMark /> GitHub</a>
             </div>
+          </div>
+        </section>
+        <section className="px-5 md:px-10 max-w-7xl mx-auto pb-16 md:pb-24">
+          <div className="mx-card p-8 md:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.03em] leading-[1.1]">Not starting today? <span className="mx-grad-text">Join the waitlist.</span></h2>
+              <p className="mx-dim mt-2 max-w-md text-[15px]">We let agencies in gradually. One email when your invite is ready, with founding pricing locked in. No spam.</p>
+            </div>
+            <WaitlistInline />
           </div>
         </section>
         <footer className="border-t mx-ln">
