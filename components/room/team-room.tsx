@@ -417,11 +417,11 @@ function RoomEventRow({
   const time = new Date(event.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const blocks = safeBlocks(event.blocks);
 
-  if (event.kind === "system" || event.kind === "handoff") {
+  if (event.kind === "system" || event.kind === "handoff" || event.kind === "memory_change") {
     const isDispatch = event.body.startsWith("Boss →");
     return (
       <p className={`text-center text-xs py-1 ${isDispatch ? "text-dim font-medium" : "text-faint"}`}>
-        {event.kind === "handoff" ? "⇢ " : ""}{event.body} · <span suppressHydrationWarning>{time}</span>
+        {event.kind === "handoff" ? "⇢ " : ""}{event.kind === "memory_change" && agent ? `${agent.name} · ` : ""}{event.body} · <span suppressHydrationWarning>{time}</span>
       </p>
     );
   }

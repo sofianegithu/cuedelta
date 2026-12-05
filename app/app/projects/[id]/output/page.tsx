@@ -56,6 +56,20 @@ export default async function ProjectOutputPage({ params }: { params: Promise<{ 
   const decided = allCards.filter((c) => c.status !== "open");
   const canManage = member.role === "manager";
 
+  // Actionable "what to do next" list, most blocking first.
+  const nextActions: { label: string; href: string; cta: string; state: "blocked" | "ready" }[] = [];
+  if (open.length) {
+    nextActions.push({
+      label: `${open.length} decision${open.length > 1 ? "s" : ""} waiting - the crew is paused on ${open.length > 1 ? "these" : "this"}.`,
+      href: `/app/projects/${id}/cards`, cta: "Review decisions", state: "blocked",
+    });
+  }
+  if (canManage && candidates.length && !deliverables.length) {
+    nextActions.push({ label: "Mark the drafts that are ready for the client.", href: "#deliverables", cta: "Mark deliverables", state: "ready" });
+  }
+  nextActions.push({ label: "Share the proposal with the client (read-only link).", href: "#client-link", cta: "Create client link", state: "ready" });
+  nextActions.push({ label: "Download the recap PDF and budget workbook.", href: "#downloads", cta: "Downloads", state: "ready" });
+
   return (
     <div className="p-5 md:p-10 max-w-3xl mx-auto w-full space-y-6">
       <div>
@@ -66,10 +80,28 @@ export default async function ProjectOutputPage({ params }: { params: Promise<{ 
         <p className="text-dim text-sm mt-1">Everything the crew produced, ready to hand over.</p>
       </div>
 
-      <OutputClient projectId={id} canManage={canManage} deliverables={deliverables.map((m) => ({ id: m.id, type: m.type, title: m.title }))}
-        candidates={candidates.map((m) => ({ id: m.id, type: m.type, title: m.title }))} />
+      <section className="panel p-5" id="next">
+        <h2 className="text-sm font-medium mb-3">What to do next</h2>
+        <ol className="space-y-2.5">
+          {nextActions.map((a, i) => (
+            <li key={i} className="flex items-center justify-between gap-3">
+              <span className="text-sm flex items-start gap-2.5 min-w-0">
+                <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${a.state === "blocked" ? "bg-[var(--warn)]" : "bg-[var(--accent)]"}`} aria-hidden />
+                <span className="leading-snug">{a.label}</span>
+              </span>
+              <a href={a.href} className="shrink-0 text-xs px-3 py-1.5 rounded-lg hairline hover:bg-[var(--panel-raised)]">{a.cta}</a>
+            </li>
+          ))}
+        </ol>
+        <p className="text-[11px] text-faint mt-3">
+          {open.length ? "Blocked on your decisions." : "Nothing blocking - ready to send."}
+        </p>
+      </section>
 
-      <section className="panel p-5 space-y-3">
+      <div id="client-link"><OutputClient projectId={id} canManage={canManage} deliverables={deliverables.map((m) => ({ id: m.id, type: m.type, title: m.title }))}
+        candidates={candidates.map((m) => ({ id: m.id, type: m.type, title: m.title }))} /></div>
+
+      <section className="panel p-5 space-y-3" id="downloads">
         <h2 className="text-sm font-medium">Downloads</h2>
         <div className="flex flex-wrap gap-2">
           <a href={`/api/projects/${id}/export?type=recap`} className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium">Recap PDF</a>

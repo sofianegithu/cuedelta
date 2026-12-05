@@ -87,7 +87,7 @@ export function OutputClient({ projectId, canManage, deliverables: initialDelive
         <p className="text-[11px] text-faint">Clients see project messages only - never internal notes, costs or cards. Links last 30 days; revoke kills them instantly.</p>
       </section>
 
-      <section className="panel p-5 space-y-3">
+      <section className="panel p-5 space-y-3" id="deliverables">
         <h2 className="text-sm font-medium">Deliverables</h2>
         {deliverables.length === 0 && <p className="text-sm text-dim">Nothing marked yet. Star the drafts below that are ready for the client.</p>}
         <ul className="space-y-2">
