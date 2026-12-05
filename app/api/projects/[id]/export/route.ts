@@ -138,7 +138,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       exportedOn: new Date(),
       summary,
       concepts,
-      budgetLines: items.filter((m) => m.type === "budget_line").map(budgetLine),
+      budgetLines: items.filter((m) => m.type === "budget_line").map(budgetLine).filter((l) => l.total == null || l.total > 0),
       timeline: items.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) })),
       openDecisions,
       nextSteps,

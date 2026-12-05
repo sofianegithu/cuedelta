@@ -52,7 +52,7 @@ const concepts = (pitches.length ? pitches : creativeBodies).slice(0, 3).map((ra
   return { title: extractTitle(raw, `Concept ${i + 1}`), body: clientExcerpt(raw, 420), recommended: i === 0 };
 });
 const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).replace(/^(.{155,}?)\s\S*$/, "$1…") }));
-const budgetLines = memory.filter((m) => m.type === "budget_line").map(budgetLine);
+const budgetLines = memory.filter((m) => m.type === "budget_line").map(budgetLine).filter((l) => l.total == null || l.total > 0);
 const timeline = memory.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) }));
 const nextSteps = [
   openDecisions.length ? `Approve or revise the ${openDecisions.length} open decisions in the project room.` : null,

@@ -60,7 +60,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
       currency: String(c.currency ?? fb?.[2]?.toUpperCase() ?? ""),
       note: c.note ? String(c.note) : "",
     };
-  });
+  }).filter((l) => l.total == null || l.total > 0); // hide EUR 0 placeholder rows on client surfaces
   const totals = new Map<string, number>();
   for (const l of budgetLines) if (l.total != null && l.currency) totals.set(l.currency, (totals.get(l.currency) ?? 0) + l.total);
   const timeline = items.filter((m) => m.type === "timeline");
