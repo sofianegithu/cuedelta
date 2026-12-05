@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { cleanClientProse, clientExcerpt, conceptExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, conceptExcerpt, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { expandBudgetItems } from "@/lib/export/budget.js";
 
 export const runtime = "nodejs";
@@ -47,7 +47,8 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   const summary = clientExcerpt(bossOut, 500) || clientExcerpt(briefText, 500);
   const creativeBodies = dedupeSimilar(outs.filter((o) => o.department === "creative" && !isDebate(o.body) && !isInternalChatter(o.body)).map((o) => o.body));
   const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
-  const concepts = (pitches.length ? pitches : creativeBodies)
+  const primary = primaryConcept(items, 420);
+  const concepts = primary ? [{ title: primary.title, body: primary.body, recommended: true }] : (pitches.length ? pitches : creativeBodies)
     .slice(0, 2)
     .map((raw, i) => ({ title: extractTitle(raw, `Concept ${i + 1}`), body: conceptExcerpt(raw, 420), recommended: i === 0 }));
   const budgetLines = expandBudgetItems(items.filter((m) => m.type === "budget_line")).map((l, i) => ({ id: String(i), ...l }));

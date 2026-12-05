@@ -2,7 +2,7 @@
 // Usage: node scripts/render-exports.mjs <projectId>
 import { readFileSync, writeFileSync } from "fs";
 import { buildRecapPdf } from "../lib/export/recap-pdf.js";
-import { cleanClientProse, clientExcerpt, conceptExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "../lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, conceptExcerpt, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "../lib/export/clean.js";
 import { expandBudgetItems } from "../lib/export/budget.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "../lib/export/xlsx.js";
 
@@ -36,7 +36,8 @@ const brief = memory.find((m) => m.type === "brief");
 const summary = clientExcerpt(boss, 500) || clientExcerpt(String(brief?.content?.text ?? ""), 500);
 const creativeBodies = dedupeSimilar(outputs.filter((o) => o.department === "creative" && !isDebate(o.body) && !isInternalChatter(o.body)).map((o) => o.body));
 const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
-const concepts = (pitches.length ? pitches : creativeBodies).slice(0, 3).map((raw, i) => {
+const _pc = primaryConcept(memory, 420);
+const concepts = _pc ? [{ title: _pc.title, body: _pc.body, recommended: true }] : (pitches.length ? pitches : creativeBodies).slice(0, 3).map((raw, i) => {
   return { title: extractTitle(raw, `Concept ${i + 1}`), body: conceptExcerpt(raw, 420), recommended: i === 0 };
 });
 const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).replace(/^(.{155,}?)\s\S*$/, "$1…") }));

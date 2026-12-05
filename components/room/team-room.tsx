@@ -134,6 +134,15 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
     return () => clearInterval(t);
   }, [thinkingAgents.length]);
 
+  // Client drafts: only the newest draft per department stays open; older ones fold away.
+  const supersededIds = useMemo(() => {
+    const out = new Set<number>();
+    const isDraft = (b: string) => /^\W*(draft for team review|status update for the team|draft)/i.test(b);
+    const lastBy = new Map<string, number>();
+    for (const e of events) if (e.kind === "agent_output" && e.department === "clientcomms" && isDraft(e.body)) lastBy.set(e.department, e.id);
+    for (const e of events) if (e.kind === "agent_output" && e.department === "clientcomms" && isDraft(e.body) && lastBy.get(e.department) !== e.id) out.add(e.id);
+    return out;
+  }, [events]);
   const agentById = useMemo(() => new Map(agents.map((a) => [a.id, a])), [agents]);
 
   useEffect(() => {
@@ -330,7 +339,12 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
             </div>
           </div>
         )}
-        {events.map((e) => (
+        {events.map((e) => supersededIds.has(e.id) ? (
+          <details key={e.id} className="text-xs text-faint pl-14">
+            <summary className="cursor-pointer select-none">Earlier client draft, replaced by a newer one</summary>
+            <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">{e.body}</p>
+          </details>
+        ) : (
           <RoomEventRow key={e.id} event={e} agent={e.author_agent ? agentById.get(e.author_agent) : undefined}
             authorName={e.author_member ? memberNames[e.author_member] ?? "You" : undefined}
             live={!initialIds.current.has(e.id)}

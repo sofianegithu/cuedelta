@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { expandBudgetItems } from "@/lib/export/budget.js";
-import { cleanClientProse, conceptExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { cleanClientProse, conceptExcerpt, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { PackApprove } from "./pack-approve";
 
 export const dynamic = "force-dynamic";
@@ -64,9 +64,9 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
   const creativeBodies = dedupeSimilar((outputs ?? []).filter((o) => o.department === "creative" && !isDebate(o.body) && !isInternalChatter(o.body)).map((o) => o.body as string));
   const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
   const conceptRaw = (pitches.length ? pitches : creativeBodies)[0] ?? "";
-  const concept = conceptRaw
+  const concept = primaryConcept(items, 300) ?? (conceptRaw
     ? { title: extractTitle(conceptRaw, "Concept"), body: conceptExcerpt(conceptRaw, 300) }
-    : null;
+    : null);
 
   const budgetLines = expandBudgetItems(items.filter((m) => m.type === "budget_line"));
   const currency = budgetLines[0]?.currency ?? "";
