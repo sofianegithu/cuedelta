@@ -141,7 +141,10 @@ export default async function ClientRoomPage({ params }: { params: Promise<{ tok
               cards={openCards.map((c) => ({
                 id: c.id as string,
                 title: milestone(String(c.title)),
-                context: clientExcerpt(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? ""), 200),
+                context: (() => {
+                const raw = clientExcerpt(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? ""), 200);
+                return /[a-z]{3}/i.test(raw.replace(/^(decision|approve)\s*:\s*/i, "")) ? raw : ""; // hide "..."-only bodies
+              })(),
                 dept: String(c.department ?? "crew"),
               }))}
             />

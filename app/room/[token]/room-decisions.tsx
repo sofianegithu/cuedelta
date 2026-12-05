@@ -4,6 +4,11 @@ import { useState } from "react";
 
 interface Card { id: string; title: string; context: string; dept: string }
 
+const DEPT_LABEL: Record<string, string> = {
+  runofshow: "Run of show", clientcomms: "Client comms", creative: "Creative", budget: "Budget",
+  vendors: "Vendors", boss: "Producer", comms: "Comms", show: "Show caller",
+};
+
 /** Decision cards the client answers from the Live Client Room. */
 export function RoomDecisions({ token, cards: initial }: { token: string; cards: Card[] }) {
   const [cards, setCards] = useState(initial);
@@ -34,9 +39,9 @@ export function RoomDecisions({ token, cards: initial }: { token: string; cards:
     <div className="space-y-4">
       {cards.map((c) => (
         <article key={c.id} className="panel-raised hairline rounded-xl p-4">
-          <p className="text-[10px] uppercase tracking-wide text-faint mb-1 capitalize">{c.dept}</p>
+          <p className="text-[10px] uppercase tracking-wide text-faint mb-1">{DEPT_LABEL[c.dept] ?? c.dept}</p>
           <p className="text-sm font-semibold mb-1">{c.title}</p>
-          {c.context && <p className="text-xs text-dim mb-3">{c.context}</p>}
+          {c.context && <p className="text-xs text-dim mb-3 line-clamp-2">{c.context}</p>}
           {noteFor === c.id ? (
             <div className="space-y-2">
               <textarea
