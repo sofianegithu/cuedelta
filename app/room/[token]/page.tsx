@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { clientExcerpt } from "@/lib/export/clean.js";
+import { clientExcerpt, isInternalChatter } from "@/lib/export/clean.js";
 import { RoomDecisions } from "./room-decisions";
 
 export const runtime = "nodejs";
@@ -80,10 +80,20 @@ export default async function ClientRoomPage({ params }: { params: Promise<{ tok
   const activity = (recent ?? [])
     .filter((e) => new Date(e.created_at).getTime() > weekAgo)
     .map((e) => {
-      const body = e.kind === "memory_change" ? e.body : clientExcerpt(e.body, 140);
+      let body: string;
+      if (e.kind === "memory_change") {
+        const legacy = /^(\w+)\s+"([^"]+)"\s*[-–]?\s*(.*)$/.exec(e.body);
+        const LABEL: Record<string, string> = {
+          brief: "Updated the client brief", budget_line: "Added a budget line", vendor: "Added a vendor",
+          timeline: "Updated the run of show", feedback: "Saved client feedback", note: "Added a note",
+        };
+        body = legacy ? `${LABEL[legacy[1]] ?? "Updated memory"}: ${legacy[2]}` : e.body;
+      } else {
+        body = isInternalChatter(e.body) ? "" : clientExcerpt(e.body, 140);
+      }
       return { id: e.id as string, dept: (e.department as string | null) ?? "crew", body };
     })
-    .filter((a) => a.body && !/^Client (approved|asked)/.test(a.body))
+    .filter((a) => a.body.length > 8 && !/^Client (approved|asked)/.test(a.body))
     .slice(0, 6);
 
   const updatedMin = Math.max(1, Math.round((Date.now() - new Date((recent ?? [])[0]?.created_at ?? Date.now()).getTime()) / 60000));
