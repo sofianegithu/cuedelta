@@ -79,15 +79,12 @@ export default async function ClientRoomPage({ params }: { params: Promise<{ tok
     const type = legacy?.[1] ?? "";
     const label = SAFE_LABEL[type];
     if (!label) continue;
-    const subject = legacy?.[2] ? legacy[2].replace(/\s*\(total[^)]*\)\s*$/i, "") : "";
-    const text = subject && subject.length < 90 && !isInternalChatter(subject) ? `${label}: ${subject}` : label;
+    const text = label; // no subjects: draft titles can carry internal wording
     if (seenAct.has(text)) continue;
     seenAct.add(text);
     activity.push({ id: String(e.id), text });
     if (activity.length >= 6) break;
   }
-  for (const c of doneCards.slice(0, 3)) activity.unshift({ id: `c-${c.id}`, text: `Decision approved: ${milestone(String(c.title))}` });
-  activity.splice(6);
 
   const updatedMin = Math.max(1, Math.round((Date.now() - new Date((recent ?? [])[0]?.created_at ?? Date.now()).getTime()) / 60000));
   const updatedLabel = updatedMin < 60 ? `${updatedMin} min ago` : updatedMin < 1440 ? `${Math.round(updatedMin / 60)} h ago` : `${Math.round(updatedMin / 1440)} d ago`;
