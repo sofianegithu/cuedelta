@@ -2,7 +2,7 @@
 // Usage: node scripts/render-exports.mjs <projectId>
 import { readFileSync, writeFileSync } from "fs";
 import { buildRecapPdf } from "../lib/export/recap-pdf.js";
-import { cleanClientProse, dedupeSimilar } from "../lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "../lib/export/clean.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "../lib/export/xlsx.js";
 
 const SB = "https://izcfqsqkdijfjgputjmn.supabase.co";
@@ -43,11 +43,13 @@ const timelineDetail = (m) => {
 };
 
 const isDebate = (b) => /^\s*\[(debate|round)/i.test(b) || /\u00b7\s*round\s*\d/i.test(b.slice(0, 40));
-const boss = outputs.find((o) => o.department === "boss" && !isDebate(o.body))?.body ?? "";
+const boss = outputs.find((o) => o.department === "boss" && !isDebate(o.body) && !isInternalChatter(o.body))?.body ?? "";
 const brief = memory.find((m) => m.type === "brief");
-const summary = boss || String(brief?.content?.text ?? "");
-const concepts = dedupeSimilar(outputs.filter((o) => o.department === "creative" && !isDebate(o.body)).map((o) => o.body)).slice(0, 3).map((raw, i) => {
-  return { title: `Concept ${i + 1}`, body: cleanClientProse(raw), recommended: i === 0 };
+const summary = clientExcerpt(boss, 500) || clientExcerpt(String(brief?.content?.text ?? ""), 500);
+const creativeBodies = dedupeSimilar(outputs.filter((o) => o.department === "creative" && !isDebate(o.body) && !isInternalChatter(o.body)).map((o) => o.body));
+const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
+const concepts = (pitches.length ? pitches : creativeBodies).slice(0, 3).map((raw, i) => {
+  return { title: extractTitle(raw, `Concept ${i + 1}`), body: clientExcerpt(raw, 420), recommended: i === 0 };
 });
 const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).replace(/^(.{155,}?)\s\S*$/, "$1…") }));
 const budgetLines = memory.filter((m) => m.type === "budget_line").map(budgetLine);

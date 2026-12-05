@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { cleanClientProse, dedupeSimilar } from "@/lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,10 +42,13 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
 
   const brief = items.find((m) => m.type === "brief");
   const briefText = String(((brief?.content ?? {}) as Record<string, unknown>).text ?? "");
-  const summary = cleanClientProse(outs.find((o) => o.department === "boss" && !isDebate(o.body))?.body ?? "") || briefText;
-  const concepts = dedupeSimilar(outs.filter((o) => o.department === "creative" && !isDebate(o.body)).map((o) => o.body))
+  const bossOut = outs.find((o) => o.department === "boss" && !isDebate(o.body) && !isInternalChatter(o.body))?.body ?? "";
+  const summary = clientExcerpt(bossOut, 500) || clientExcerpt(briefText, 500);
+  const creativeBodies = dedupeSimilar(outs.filter((o) => o.department === "creative" && !isDebate(o.body) && !isInternalChatter(o.body)).map((o) => o.body));
+  const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
+  const concepts = (pitches.length ? pitches : creativeBodies)
     .slice(0, 2)
-    .map((raw, i) => ({ body: cleanClientProse(raw), recommended: i === 0 }));
+    .map((raw, i) => ({ title: extractTitle(raw, `Concept ${i + 1}`), body: clientExcerpt(raw, 420), recommended: i === 0 }));
   const budgetLines = items.filter((m) => m.type === "budget_line").map((m) => {
     const c = (m.content ?? {}) as Record<string, unknown>;
     const fb = /\(total\s+([0-9][0-9,.]*)\s*([A-Z]{3})\)/i.exec(m.title);
@@ -87,8 +90,8 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
             <div className="space-y-5">
               {concepts.map((c, i) => (
                 <article key={i} className="panel hairline rounded-2xl p-5">
-                  {c.recommended && <p className="text-[10px] uppercase tracking-wide text-[var(--accent)] font-semibold mb-2">Recommended</p>}
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{c.body.slice(0, 1500)}</p>
+                  <p className="text-sm font-semibold mb-1">{c.title}{c.recommended && <span className="text-[10px] uppercase tracking-wide text-[var(--accent)] font-semibold ml-2">Recommended</span>}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{c.body}</p>
                 </article>
               ))}
             </div>
