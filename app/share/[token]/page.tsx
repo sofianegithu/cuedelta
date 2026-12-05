@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { cleanClientProse, clientExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { expandBudgetItems } from "@/lib/export/budget.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,18 +50,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   const concepts = (pitches.length ? pitches : creativeBodies)
     .slice(0, 2)
     .map((raw, i) => ({ title: extractTitle(raw, `Concept ${i + 1}`), body: clientExcerpt(raw, 420), recommended: i === 0 }));
-  const budgetLines = items.filter((m) => m.type === "budget_line").map((m) => {
-    const c = (m.content ?? {}) as Record<string, unknown>;
-    const fb = /\(total\s+([0-9][0-9,.]*)\s*([A-Z]{3})\)/i.exec(m.title);
-    return {
-      id: m.id,
-      title: m.title.replace(/\s*\(total[^)]*\)\s*$/i, ""),
-      category: String(c.category ?? ""),
-      total: c.total != null && Number.isFinite(Number(c.total)) ? Number(c.total) : fb ? Number(fb[1].replace(/[,\s]/g, "")) : null,
-      currency: String(c.currency ?? fb?.[2]?.toUpperCase() ?? ""),
-      note: c.note ? String(c.note) : "",
-    };
-  }).filter((l) => l.total == null || l.total > 0); // hide EUR 0 placeholder rows on client surfaces
+  const budgetLines = expandBudgetItems(items.filter((m) => m.type === "budget_line")).map((l, i) => ({ id: String(i), ...l }));
   const totals = new Map<string, number>();
   for (const l of budgetLines) if (l.total != null && l.currency) totals.set(l.currency, (totals.get(l.currency) ?? 0) + l.total);
   const timeline = items.filter((m) => m.type === "timeline");

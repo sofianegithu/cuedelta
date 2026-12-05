@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { clientExcerpt, isInternalChatter } from "@/lib/export/clean.js";
+import { expandBudgetItems } from "@/lib/export/budget.js";
 import { RoomDecisions } from "./room-decisions";
 
 export const runtime = "nodejs";
@@ -54,19 +55,8 @@ export default async function ClientRoomPage({ params }: { params: Promise<{ tok
   const eventDate = findEventDate(briefText);
   const daysToShow = eventDate ? Math.ceil((eventDate.getTime() - Date.now()) / 86400000) : null;
 
-  const budgetLines = items
-    .filter((m) => m.type === "budget_line")
-    .map((m) => {
-      const c = (m.content ?? {}) as Record<string, unknown>;
-      const fb = /\(total\s+([0-9][0-9,.]*)\s*([A-Z]{3})\)/i.exec(m.title);
-      return {
-        title: m.title.replace(/\s*\(total[^)]*\)\s*$/i, ""),
-        category: String(c.category ?? "other").toLowerCase(),
-        total: c.total != null && Number.isFinite(Number(c.total)) ? Number(c.total) : fb ? Number(fb[1].replace(/[,\s]/g, "")) : null,
-        currency: String(c.currency ?? fb?.[2]?.toUpperCase() ?? ""),
-      };
-    })
-    .filter((l) => l.total != null && l.total > 0);
+  const budgetLines = expandBudgetItems(items.filter((m) => m.type === "budget_line"))
+    .map((l) => ({ ...l, category: (l.category || "other").toLowerCase() }));
   const currency = budgetLines[0]?.currency ?? "";
   const byCat = new Map<string, number>();
   for (const l of budgetLines) byCat.set(l.category, (byCat.get(l.category) ?? 0) + (l.total ?? 0));

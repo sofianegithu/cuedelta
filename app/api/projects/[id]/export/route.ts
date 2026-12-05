@@ -1,6 +1,7 @@
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { buildRecapPdf } from "@/lib/export/recap-pdf.js";
+import { expandBudgetItems } from "@/lib/export/budget.js";
 import { cleanClientProse, clientExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "@/lib/export/xlsx.js";
 
@@ -12,20 +13,7 @@ function safeName(s: string) {
 
 interface MemRow { type: string; title: string; content: Record<string, unknown> | null; updated_at: string }
 
-function budgetLine(m: MemRow) {
-  const c = (m.content ?? {}) as Record<string, unknown>;
-  const fb = /\(total\s+([0-9][0-9,.]*)\s*([A-Z]{3})\)/i.exec(m.title);
-  return {
-    title: m.title.replace(/\s*\(total[^)]*\)\s*$/i, ""),
-    category: String(c.category ?? ""),
-    qty: c.qty != null ? Number(c.qty) : null,
-    unit_cost: c.unit_cost != null ? Number(c.unit_cost) : null,
-    total: c.total != null && Number.isFinite(Number(c.total)) ? Number(c.total) : fb ? Number(fb[1].replace(/[,\s]/g, "")) : null,
-    currency: String(c.currency ?? fb?.[2]?.toUpperCase() ?? ""),
-    note: c.note ? String(c.note) : "",
-    updated: new Date(m.updated_at).toLocaleDateString("en-GB"),
-  };
-}
+
 
 function timelineDetail(m: MemRow): string {
   const c = (m.content ?? {}) as Record<string, unknown>;
@@ -66,7 +54,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const meta = { projectName: project.name as string, agencyName, exportedOn: new Date() };
 
   if (type === "budget") {
-    const lines = items.filter((m) => m.type === "budget_line").map(budgetLine);
+    const lines = expandBudgetItems(items.filter((m) => m.type === "budget_line"));
     const buf = await buildBudgetXlsx(lines, meta);
     return new Response(new Uint8Array(buf), {
       headers: {
@@ -138,7 +126,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       exportedOn: new Date(),
       summary,
       concepts,
-      budgetLines: items.filter((m) => m.type === "budget_line").map(budgetLine).filter((l) => l.total == null || l.total > 0),
+      budgetLines: expandBudgetItems(items.filter((m) => m.type === "budget_line")),
       timeline: items.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) })),
       openDecisions,
       nextSteps,

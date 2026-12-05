@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from "fs";
 import { buildRecapPdf } from "../lib/export/recap-pdf.js";
 import { cleanClientProse, clientExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "../lib/export/clean.js";
+import { expandBudgetItems } from "../lib/export/budget.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "../lib/export/xlsx.js";
 
 const SB = "https://izcfqsqkdijfjgputjmn.supabase.co";
@@ -21,20 +22,7 @@ const memory = await q(`memory_items?project_id=eq.${projectId}&select=type,titl
 const outputs = await q(`events?project_id=eq.${projectId}&kind=eq.agent_output&select=body,department&order=id.desc&limit=40`);
 const cards = await q(`cards?project_id=eq.${projectId}&select=title,body,recommendation,status&order=created_at.desc&limit=30`);
 
-const budgetLine = (m) => {
-  const c = m.content ?? {};
-  const fb = /\(total\s+([0-9][0-9,.]*)\s*([A-Z]{3})\)/i.exec(m.title);
-  return {
-    title: m.title.replace(/\s*\(total[^)]*\)\s*$/i, ""),
-    category: String(c.category ?? ""),
-    qty: c.qty != null ? Number(c.qty) : null,
-    unit_cost: c.unit_cost != null ? Number(c.unit_cost) : null,
-    total: c.total != null && Number.isFinite(Number(c.total)) ? Number(c.total) : fb ? Number(fb[1].replace(/[,\s]/g, "")) : null,
-    currency: String(c.currency ?? fb?.[2]?.toUpperCase() ?? ""),
-    note: c.note ? String(c.note) : "",
-    updated: new Date(m.updated_at).toLocaleDateString("en-GB"),
-  };
-};
+
 const timelineDetail = (m) => {
   const c = m.content ?? {};
   if (c.detail) return String(c.detail);
@@ -52,7 +40,7 @@ const concepts = (pitches.length ? pitches : creativeBodies).slice(0, 3).map((ra
   return { title: extractTitle(raw, `Concept ${i + 1}`), body: clientExcerpt(raw, 420), recommended: i === 0 };
 });
 const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).replace(/^(.{155,}?)\s\S*$/, "$1…") }));
-const budgetLines = memory.filter((m) => m.type === "budget_line").map(budgetLine).filter((l) => l.total == null || l.total > 0);
+const budgetLines = expandBudgetItems(memory.filter((m) => m.type === "budget_line"));
 const timeline = memory.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) }));
 const nextSteps = [
   openDecisions.length ? `Approve or revise the ${openDecisions.length} open decisions in the project room.` : null,
