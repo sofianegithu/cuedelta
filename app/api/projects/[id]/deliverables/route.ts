@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const content = { ...((item.content ?? {}) as Record<string, unknown>) };
   if (deliverable) content.deliverable = true;
   else delete content.deliverable;
-  const { error } = await supabase.from("memory_items").update({ content }).eq("id", itemId);
+  const { error } = await supabase.from("memory_items").update({ content, updated_by_member: member.id }).eq("id", itemId);
   if (error) return NextResponse.json({ error: "Could not update that. Try again." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
