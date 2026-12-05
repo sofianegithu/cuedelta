@@ -33,7 +33,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
 
   const [{ data: memory }, { data: outputs }] = await Promise.all([
     supabase.from("memory_items").select("id, type, title, content, updated_at").eq("project_id", id).order("updated_at", { ascending: false }).limit(200),
-    supabase.from("outputs").select("body, department").eq("project_id", id).order("id", { ascending: false }).limit(40),
+    supabase.from("events").select("body, department").eq("project_id", id).eq("kind", "agent_output").order("id", { ascending: false }).limit(40),
   ]);
   const items = (memory ?? []) as MemItem[];
 
@@ -80,7 +80,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
     const c = (m.content ?? {}) as Record<string, unknown>;
     if (Array.isArray(c.candidates)) {
       for (const v of c.candidates as { name?: string; status?: string }[]) {
-        vendors.push({ name: String(v.name ?? ""), role: m.title.split(/[—-]/)[0].trim(), status: quoteStatus(String(v.status ?? "")) });
+        vendors.push({ name: String(v.name ?? ""), role: /candidates/i.test(m.title) ? m.title.trim().split(/\s+/)[0] : m.title.split(/[—-]/)[0].trim(), status: quoteStatus(String(v.status ?? "")) });
       }
     } else {
       vendors.push({ name: cleanClientProse(m.title).split(/[—-]/)[0].trim(), role: String(c.role ?? c.category ?? ""), status: quoteStatus(String(c.status ?? "")) });
@@ -139,7 +139,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
               <ul className="mt-3 divide-y divide-[var(--border)] text-sm">
                 {vendors.slice(0, 7).map((v, i) => (
                   <li key={i} className="flex justify-between gap-3 py-2">
-                    <span className="truncate">{v.role ? `${v.role}: ` : ""}{v.name}</span>
+                    <span>{v.role ? `${v.role}: ` : ""}{v.name}</span>
                     <span className={`shrink-0 ${v.status.cls}`}>{v.status.label}</span>
                   </li>
                 ))}
