@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { expandBudgetItems } from "@/lib/export/budget.js";
-import { cleanClientProse, conceptExcerpt, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { cleanClientProse, conceptExcerpt, primaryConcept, briefFacts, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { PackApprove } from "./pack-approve";
 
 export const dynamic = "force-dynamic";
@@ -89,6 +89,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
   }
 
   const dateStr = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const facts = briefFacts(briefText);
   const gradSeed = [...(concept?.title ?? project.name)].reduce((a, c) => a + c.charCodeAt(0), 0);
   const hue = (gradSeed * 47) % 360;
 
@@ -104,6 +105,13 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
           <section className="rounded-2xl bg-neutral-900 text-neutral-100 p-6 flex flex-col min-h-[22rem]">
             <p className="text-[10px] uppercase tracking-[0.18em] text-neutral-400">{agency?.name ?? "Agency"} · Proposal</p>
             <h2 className="font-title text-4xl leading-[1.05] mt-auto">{project.name}</h2>
+            {(facts.date || facts.place || facts.guests) && (
+              <dl className="mt-5 space-y-1 text-xs text-neutral-300">
+                {facts.date && <div className="flex gap-2"><dt className="w-14 text-neutral-500">Date</dt><dd>{facts.date}</dd></div>}
+                {facts.place && <div className="flex gap-2"><dt className="w-14 text-neutral-500">Where</dt><dd>{facts.place}</dd></div>}
+                {facts.guests && <div className="flex gap-2"><dt className="w-14 text-neutral-500">Guests</dt><dd>{facts.guests}</dd></div>}
+              </dl>
+            )}
             <p className="text-xs text-neutral-400 mt-4">Prepared {client ? `for ${client} ` : ""}{dateStr}</p>
             <p className="text-[10px] text-neutral-500 mt-6">1</p>
           </section>
