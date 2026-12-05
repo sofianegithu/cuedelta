@@ -2,7 +2,7 @@ import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { buildRecapPdf } from "@/lib/export/recap-pdf.js";
 import { expandBudgetItems } from "@/lib/export/budget.js";
-import { cleanClientProse, clientExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { cleanClientProse, clientExcerpt, conceptExcerpt, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "@/lib/export/xlsx.js";
 
 export const runtime = "nodejs";
@@ -104,7 +104,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
   const concepts = (pitches.length ? pitches : creativeBodies).slice(0, 3).map((raw, i) => ({
     title: extractTitle(raw, `Concept ${i + 1}`),
-    body: clientExcerpt(raw, 420),
+    body: conceptExcerpt(raw, 420),
     recommended: i === 0,
   }));
 
