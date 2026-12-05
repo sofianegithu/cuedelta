@@ -1,0 +1,116 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getSessionContext } from "@/lib/supabase/server";
+import { OutputClient } from "./output-client";
+
+export const dynamic = "force-dynamic";
+
+interface MemItem { id: string; type: string; title: string; content: Record<string, unknown> | null; updated_at: string }
+interface Card { id: string; kind: string; title: string; status: string; severity: string | null; decided_at: string | null; created_at: string }
+
+const TYPE_LABEL: Record<string, string> = {
+  brief: "Brief", budget_line: "Budget", vendor: "Vendors", timeline: "Run of show", feedback: "Client drafts", note: "Notes",
+};
+
+export default async function ProjectOutputPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { supabase, member } = await getSessionContext();
+  if (!member) notFound();
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id, name, event_type, created_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (!project) notFound();
+
+  const [{ data: memory }, { data: cards }] = await Promise.all([
+    supabase
+      .from("memory_items")
+      .select("id, type, title, content, updated_at")
+      .eq("project_id", id)
+      .order("updated_at", { ascending: false })
+      .limit(200),
+    supabase
+      .from("cards")
+      .select("id, kind, title, status, severity, decided_at, created_at")
+      .eq("project_id", id)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+
+  const items = (memory ?? []) as MemItem[];
+  const isDeliverable = (m: MemItem) => (m.content as Record<string, unknown> | null)?.deliverable === true;
+  const deliverables = items.filter(isDeliverable);
+  const candidates = items.filter((m) => !isDeliverable(m) && (m.type === "feedback" || m.type === "note")).slice(0, 8);
+
+  const byType = new Map<string, MemItem[]>();
+  for (const m of items) {
+    if (isDeliverable(m)) continue;
+    const list = byType.get(m.type) ?? [];
+    if (list.length < 3) list.push(m);
+    byType.set(m.type, list);
+  }
+
+  const allCards = (cards ?? []) as Card[];
+  const open = allCards.filter((c) => c.status === "open");
+  const decided = allCards.filter((c) => c.status !== "open");
+  const canManage = member.role === "manager";
+
+  return (
+    <div className="p-5 md:p-10 max-w-3xl mx-auto w-full space-y-6">
+      <div>
+        <p className="text-[11px] uppercase tracking-wide text-faint mb-1">
+          <Link href={`/app/projects/${id}`} className="hover:underline">{project.name}</Link> / Output
+        </p>
+        <h1 className="font-title text-3xl md:text-4xl">Project output</h1>
+        <p className="text-dim text-sm mt-1">Everything the crew produced, ready to hand over.</p>
+      </div>
+
+      <OutputClient projectId={id} canManage={canManage} deliverables={deliverables.map((m) => ({ id: m.id, type: m.type, title: m.title }))}
+        candidates={candidates.map((m) => ({ id: m.id, type: m.type, title: m.title }))} />
+
+      <section className="panel p-5 space-y-3">
+        <h2 className="text-sm font-medium">Downloads</h2>
+        <div className="flex flex-wrap gap-2">
+          <a href={`/api/projects/${id}/export?type=recap`} className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium">Recap PDF</a>
+          <a href={`/api/projects/${id}/export?type=budget`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Budget XLSX</a>
+          <a href={`/api/projects/${id}/export?type=runofshow`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Run of show XLSX</a>
+        </div>
+        <p className="text-[11px] text-faint">Exports are part of Studio and Agency. Free-plan workspaces see an upgrade note instead.</p>
+      </section>
+
+      {[...byType.entries()].filter(([t]) => t !== "brief").map(([type, list]) => (
+        <section key={type} className="panel p-5">
+          <h2 className="text-sm font-medium mb-3">{TYPE_LABEL[type] ?? type}</h2>
+          <ul className="space-y-2.5">
+            {list.map((m) => (
+              <li key={m.id} className="text-sm">
+                <p className="leading-snug">{m.title}</p>
+                <p className="text-[11px] text-faint">{new Date(m.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <section className="panel p-5">
+        <h2 className="text-sm font-medium mb-3">Decision log</h2>
+        {allCards.length === 0 && <p className="text-sm text-dim">No decisions yet. Cards the Boss raises land here.</p>}
+        <ul className="space-y-2">
+          {open.map((c) => (
+            <li key={c.id} className="flex items-start justify-between gap-3 text-sm panel-raised hairline rounded-lg px-3 py-2.5">
+              <span className="leading-snug">{c.title}</span>
+              <span className="shrink-0 text-[10px] uppercase tracking-wide text-[var(--accent)] font-medium mt-0.5">Open</span>
+            </li>
+          ))}
+          {decided.map((c) => (
+            <li key={c.id} className="flex items-start justify-between gap-3 text-sm px-3 py-2">
+              <span className="leading-snug text-dim">{c.title}</span>
+              <span className={`shrink-0 text-[10px] uppercase tracking-wide mt-0.5 ${c.status === "approved" ? "text-[var(--accent)]" : "text-faint"}`}>{c.status}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

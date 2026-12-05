@@ -94,7 +94,7 @@ function renderContext(ctx: Awaited<ReturnType<typeof buildContext>>): string {
 }
 
 const REPLY_FORMAT = `Reply with ONLY a JSON object, no markdown fences:
-{"reply": "your message to the team room", "memory_writes": [{"type": "brief|budget_line|vendor|timeline|feedback|note", "title": "...", "content": {...}, "summary": "what changed"}], "citations": ["memory item ids you used"], "mentions": ["creative|budget|runofshow|clientcomms - only when you intentionally hand work to that department"], "blocks": []}
+{"reply": "your message to the team room", "memory_writes": [{"type": "brief|budget_line|vendor|timeline|feedback|note", "title": "...", "content": {...}, "summary": "what changed"}]. For budget_line, content MUST be {"total": <number>, "currency": "EUR|USD|AED|GBP|...", "qty": <number optional>, "unit_cost": <number optional>, "category": "venue|catering|av|staff|decor|other", "note": "what this covers"}, "citations": ["memory item ids you used"], "mentions": ["creative|budget|runofshow|clientcomms - only when you intentionally hand work to that department"], "blocks": []}
 blocks is optional (0-4 rich cards rendered next to your reply in the room). Use one when it genuinely helps:
 - {"type": "question", "text": "one clear decision question", "options": ["Yes", "No"]} when you need the client to pick between 2-4 options. The option they tap is posted back to the room.
 - {"type": "checklist", "title": "...", "items": [{"text": "...", "checked": false}]} for short action lists or status breakdowns.

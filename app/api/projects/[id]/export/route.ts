@@ -35,18 +35,34 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   if (type === "budget") {
     const lines = items.filter((m) => m.type === "budget_line");
+    const titleTotal = (t: string): { total: number; currency: string } | null => {
+      const m = /\(total\s+([0-9][0-9,.]*)\s*([A-Z]{3})\)/i.exec(t);
+      return m ? { total: Number(m[1].replace(/[,\s]/g, "")), currency: m[2].toUpperCase() } : null;
+    };
     const rows = lines.map((m) => {
       const c = (m.content ?? {}) as Record<string, unknown>;
+      const fb = titleTotal(m.title);
+      const total = c.total != null && Number.isFinite(Number(c.total)) ? Number(c.total) : fb?.total ?? "";
+      const currency = String(c.currency ?? fb?.currency ?? "");
       return {
-        Item: m.title,
+        Item: m.title.replace(/\s*\(total[^)]*\)\s*$/i, ""),
         Category: String(c.category ?? ""),
         Qty: c.qty != null ? Number(c.qty) : "",
-        "Unit cost": String(c.unit_cost ?? ""),
-        Total: String(c.total ?? ""),
-        Currency: String(c.currency ?? "AED"),
+        "Unit cost": c.unit_cost != null ? Number(c.unit_cost) : "",
+        Total: total,
+        Currency: currency,
         "Updated": new Date(m.updated_at).toLocaleDateString("en-GB"),
       };
     });
+    const sumByCurrency = new Map<string, number>();
+    for (const r of rows) {
+      if (typeof r.Total === "number" && r.Currency) {
+        sumByCurrency.set(r.Currency, (sumByCurrency.get(r.Currency) ?? 0) + r.Total);
+      }
+    }
+    for (const [cur, sum] of sumByCurrency) {
+      rows.push({ Item: `TOTAL (${cur})`, Category: "", Qty: "", "Unit cost": "", Total: Math.round(sum * 100) / 100, Currency: cur, Updated: "" } as never);
+    }
     const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Item: "No budget lines yet" }]);
     ws["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 6 }, { wch: 14 }, { wch: 14 }, { wch: 10 }, { wch: 12 }];
     const wb = XLSX.utils.book_new();

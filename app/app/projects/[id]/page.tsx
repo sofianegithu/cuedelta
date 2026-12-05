@@ -52,6 +52,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <Link href={`/app/projects/${id}/memory`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             Memory
           </Link>
+          <Link href={`/app/projects/${id}/output`} className="px-3 py-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-medium transition">
+            Output
+          </Link>
           <a href={`/api/projects/${id}/export?type=recap`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             <span className="sm:hidden">PDF</span><span className="hidden sm:inline">Recap PDF</span>
           </a>
