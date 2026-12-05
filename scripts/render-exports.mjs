@@ -1,7 +1,8 @@
 // Local render of export builders with real project data (for style review only).
 // Usage: node scripts/render-exports.mjs <projectId>
 import { readFileSync, writeFileSync } from "fs";
-import { buildRecapPdf, stripInternalNoise } from "../lib/export/recap-pdf.js";
+import { buildRecapPdf } from "../lib/export/recap-pdf.js";
+import { cleanClientProse, dedupeSimilar } from "../lib/export/clean.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "../lib/export/xlsx.js";
 
 const SB = "https://izcfqsqkdijfjgputjmn.supabase.co";
@@ -18,7 +19,7 @@ const [project] = await q(`projects?id=eq.${projectId}&select=id,name,event_type
 const [agency] = await q(`agencies?id=eq.${project.agency_id}&select=name`);
 const memory = await q(`memory_items?project_id=eq.${projectId}&select=type,title,content,updated_at&order=type,title`);
 const outputs = await q(`events?project_id=eq.${projectId}&kind=eq.agent_output&select=body,department&order=id.desc&limit=40`);
-const cards = await q(`cards?project_id=eq.${projectId}&select=title,status&order=created_at.desc&limit=30`);
+const cards = await q(`cards?project_id=eq.${projectId}&select=title,body,recommendation,status&order=created_at.desc&limit=30`);
 
 const budgetLine = (m) => {
   const c = m.content ?? {};
@@ -45,12 +46,10 @@ const isDebate = (b) => /^\s*\[(debate|round)/i.test(b) || /\u00b7\s*round\s*\d/
 const boss = outputs.find((o) => o.department === "boss" && !isDebate(o.body))?.body ?? "";
 const brief = memory.find((m) => m.type === "brief");
 const summary = boss || String(brief?.content?.text ?? "");
-const concepts = outputs.filter((o) => o.department === "creative" && !isDebate(o.body)).slice(0, 3).map((o, i) => {
-  const body = stripInternalNoise(o.body);
-  const first = body.split(/(?<=[.!?])\s+/)[0] ?? body.slice(0, 80);
-  return { title: first.length > 90 ? `Concept ${i + 1}` : first.replace(/[.!?]$/, ""), body, recommended: i === 0 };
+const concepts = dedupeSimilar(outputs.filter((o) => o.department === "creative" && !isDebate(o.body)).map((o) => o.body)).slice(0, 3).map((raw, i) => {
+  return { title: `Concept ${i + 1}`, body: cleanClientProse(raw), recommended: i === 0 };
 });
-const openDecisions = cards.filter((c) => c.status === "open").map((c) => c.title);
+const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(c.recommendation ?? c.body ?? "")).slice(0, 160) }));
 const budgetLines = memory.filter((m) => m.type === "budget_line").map(budgetLine);
 const timeline = memory.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) }));
 const nextSteps = [

@@ -1,6 +1,7 @@
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { buildRecapPdf, stripInternalNoise } from "@/lib/export/recap-pdf.js";
+import { buildRecapPdf } from "@/lib/export/recap-pdf.js";
+import { cleanClientProse, dedupeSimilar } from "@/lib/export/clean.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "@/lib/export/xlsx.js";
 
 export const runtime = "nodejs";
@@ -99,7 +100,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       .limit(40),
     supabase
       .from("cards")
-      .select("kind, title, status, created_at")
+      .select("kind, title, body, recommendation, status, created_at")
       .eq("project_id", projectId)
       .order("created_at", { ascending: false })
       .limit(30),
@@ -111,18 +112,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const brief = items.find((m) => m.type === "brief");
   const summary = bossSummary || String(((brief?.content ?? {}) as Record<string, unknown>).text ?? "");
 
-  const creative = outs.filter((o) => o.department === "creative" && !isDebate(o.body)).slice(0, 3);
-  const concepts = creative.map((o, i) => {
-    const body = stripInternalNoise(o.body);
-    const firstSentence = body.split(/(?<=[.!?])\s+/)[0] ?? body.slice(0, 80);
-    return {
-      title: firstSentence.length > 90 ? `Concept ${i + 1}` : firstSentence.replace(/[.!?]$/, ""),
-      body,
-      recommended: i === 0,
-    };
+  const creative = dedupeSimilar(outs.filter((o) => o.department === "creative" && !isDebate(o.body)).map((o) => o.body)).slice(0, 3);
+  const concepts = creative.map((raw, i) => {
+    const body = cleanClientProse(raw);
+    return { title: `Concept ${i + 1}`, body, recommended: i === 0 };
   });
 
-  const openDecisions = (cards ?? []).filter((c) => c.status === "open").map((c) => String(c.title));
+  const openDecisions = (cards ?? []).filter((c) => c.status === "open").map((c) => ({
+    title: String(c.title),
+    context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).slice(0, 160),
+  }));
   const nextSteps: string[] = [];
   if (openDecisions.length) nextSteps.push(`Approve or revise the ${openDecisions.length} open decision${openDecisions.length > 1 ? "s" : ""} in the project room.`);
   if (items.some((m) => m.type === "budget_line")) nextSteps.push("Confirm the budget totals and assumptions with the client.");

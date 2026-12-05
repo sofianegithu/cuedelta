@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { stripInternalNoise } from "@/lib/export/clean.js";
+import { cleanClientProse, dedupeSimilar } from "@/lib/export/clean.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,11 +42,10 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
 
   const brief = items.find((m) => m.type === "brief");
   const briefText = String(((brief?.content ?? {}) as Record<string, unknown>).text ?? "");
-  const summary = stripInternalNoise(outs.find((o) => o.department === "boss" && !isDebate(o.body))?.body ?? "") || briefText;
-  const concepts = outs
-    .filter((o) => o.department === "creative" && !isDebate(o.body))
+  const summary = cleanClientProse(outs.find((o) => o.department === "boss" && !isDebate(o.body))?.body ?? "") || briefText;
+  const concepts = dedupeSimilar(outs.filter((o) => o.department === "creative" && !isDebate(o.body)).map((o) => o.body))
     .slice(0, 2)
-    .map((o, i) => ({ body: stripInternalNoise(o.body), recommended: i === 0 }));
+    .map((raw, i) => ({ body: cleanClientProse(raw), recommended: i === 0 }));
   const budgetLines = items.filter((m) => m.type === "budget_line").map((m) => {
     const c = (m.content ?? {}) as Record<string, unknown>;
     const fb = /\(total\s+([0-9][0-9,.]*)\s*([A-Z]{3})\)/i.exec(m.title);
