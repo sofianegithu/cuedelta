@@ -104,6 +104,8 @@ export default async function ProjectOutputPage({ params }: { params: Promise<{ 
       <section className="panel p-5 space-y-3" id="downloads">
         <h2 className="text-sm font-medium">Downloads</h2>
         <div className="flex flex-wrap gap-2">
+          <Link href={`/app/projects/${id}/pack`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Proposal pack</Link>
+          <Link href={`/app/projects/${id}/bible`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Show bible</Link>
           <a href={`/api/projects/${id}/export?type=recap`} className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium">Recap PDF</a>
           <a href={`/api/projects/${id}/export?type=budget`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Budget XLSX</a>
           <a href={`/api/projects/${id}/export?type=runofshow`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Run of show XLSX</a>
