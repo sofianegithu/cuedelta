@@ -49,7 +49,7 @@ const summary = boss || String(brief?.content?.text ?? "");
 const concepts = dedupeSimilar(outputs.filter((o) => o.department === "creative" && !isDebate(o.body)).map((o) => o.body)).slice(0, 3).map((raw, i) => {
   return { title: `Concept ${i + 1}`, body: cleanClientProse(raw), recommended: i === 0 };
 });
-const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).slice(0, 160) }));
+const openDecisions = cards.filter((c) => c.status === "open").map((c) => ({ title: c.title, context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).replace(/^(.{155,}?)\s\S*$/, "$1…") }));
 const budgetLines = memory.filter((m) => m.type === "budget_line").map(budgetLine);
 const timeline = memory.filter((m) => m.type === "timeline").map((m) => ({ title: m.title, detail: timelineDetail(m) }));
 const nextSteps = [

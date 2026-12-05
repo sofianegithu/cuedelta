@@ -120,7 +120,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const openDecisions = (cards ?? []).filter((c) => c.status === "open").map((c) => ({
     title: String(c.title),
-    context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).slice(0, 160),
+    context: cleanClientProse(String(/^opt-\d+$/.test(String(c.recommendation ?? "")) ? c.body ?? "" : c.recommendation ?? c.body ?? "")).replace(/^(.{155,}?)\s\S*$/, "$1…"),
   }));
   const nextSteps: string[] = [];
   if (openDecisions.length) nextSteps.push(`Approve or revise the ${openDecisions.length} open decision${openDecisions.length > 1 ? "s" : ""} in the project room.`);
