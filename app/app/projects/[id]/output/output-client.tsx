@@ -64,6 +64,7 @@ export function OutputClient({ projectId, canManage, deliverables: initialDelive
         {shareUrl ? (
           <div className="space-y-2.5">
             <p className="text-xs break-all text-dim select-all">{shareUrl}</p>
+            <p className="text-xs break-all text-dim select-all">{shareUrl.replace("/share/", "/room/")}</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => { void navigator.clipboard.writeText(shareUrl).then(() => setNotice("Link copied.")); }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg hairline text-xs hover:bg-[var(--panel-raised)]">
@@ -84,7 +85,7 @@ export function OutputClient({ projectId, canManage, deliverables: initialDelive
             <Link2 size={14} aria-hidden /> {busy ? "Creating..." : "Create a read-only client link"}
           </button>
         )}
-        <p className="text-[11px] text-faint">Clients see project messages only - never internal notes, costs or cards. Links last 30 days; revoke kills them instantly.</p>
+        <p className="text-[11px] text-faint">First link: the proposal (read-only). Second link: the live client room, where the client approves decisions. Both hide internal notes, costs and credits. Links last 30 days; revoke kills them instantly.</p>
       </section>
 
       <section className="panel p-5 space-y-3" id="deliverables">
