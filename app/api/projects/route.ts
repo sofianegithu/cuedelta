@@ -36,7 +36,8 @@ export async function POST(req: Request) {
   const { count: projectCount } = await admin0
     .from("projects")
     .select("id", { count: "exact", head: true })
-    .eq("agency_id", member.agency_id);
+    .eq("agency_id", member.agency_id)
+    .neq("status", "archived");
   if ((projectCount ?? 0) >= limit) {
     return NextResponse.json({ error: plan === "pilot"
       ? `The free Starter plan includes ${limit} project. Upgrade to Studio for up to 5.`
