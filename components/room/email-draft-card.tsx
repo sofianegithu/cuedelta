@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Mail, Check } from "lucide-react";
 import { draftHash } from "@/lib/vendor-desk";
 
@@ -11,6 +11,16 @@ export function EmailDraftCard({ block, projectId, canDecide }: { block: Draft; 
   const [d, setD] = useState(block);
   const [state, setState] = useState<"idle" | "editing" | "busy" | "sent" | "dismissed">("idle");
   const [err, setErr] = useState("");
+
+  useEffect(() => {
+    if (!block.draftId) return;
+    fetch(`/api/projects/${projectId}/email/${block.draftId}`).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j) return;
+      if (j.status === "sent") setState("sent");
+      else if (j.status === "dismissed") setState("dismissed");
+      else if (j.status === "pending") setD((x) => ({ ...x, to: j.to, subject: j.subject, body: j.body }));
+    }).catch(() => {});
+  }, [block.draftId, projectId]);
 
   async function call(payload: Record<string, unknown>) {
     const r = await fetch(`/api/projects/${projectId}/email/${d.draftId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });

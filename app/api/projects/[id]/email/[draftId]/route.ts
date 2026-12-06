@@ -6,6 +6,17 @@ import { EMAIL_RE, draftHash, dailyCap, dayKey, sentToday, type DraftContent } f
 
 export const runtime = "nodejs";
 
+/** Current state of one draft, so a reloaded card shows sent or dismissed instead of offering to send again. */
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string; draftId: string }> }) {
+  const { id: projectId, draftId } = await params;
+  const { user, member } = await getSessionContext();
+  if (!user || !member) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const { data: row } = await getAdminSupabase().from("memory_items").select("agency_id, content").eq("id", draftId).eq("project_id", projectId).maybeSingle();
+  const c = row?.content as DraftContent | undefined;
+  if (!row || row.agency_id !== member.agency_id || c?.kind !== "email_draft") return NextResponse.json({ error: "Draft not found" }, { status: 404 });
+  return NextResponse.json({ status: c.status, to: c.to, subject: c.subject, body: c.body });
+}
+
 /** Approve and send, edit, or dismiss one vendor email draft. Managers only. Only the stored text is ever sent. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string; draftId: string }> }) {
   const { id: projectId, draftId } = await params;
@@ -66,7 +77,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       content: { kind: "send_log", vendor: c.vendor, to: c.to, subject: c.subject, at: now, from: integ?.account_label ?? (mailStub() ? "test sender" : null), by: user.id, draft: row.id, thread_id: threadId, message_id: messageId },
     });
     // Vendor table row.
-    const { data: v } = await admin.from("memory_items").select("id, content").eq("project_id", projectId).eq("type", "vendor").ilike("title", c.vendor).maybeSingle();
+    const { data: v } = await admin.from("memory_items").select("id, content").eq("project_id", projectId).eq("type", "vendor").ilike("title", `${c.vendor.replace(/[%_]/g, "")}%`).order("created_at", { ascending: true }).limit(1).maybeSingle();
     const vc = { ...((v?.content as Record<string, unknown>) ?? { name: c.vendor }), status: "availability requested", email: c.to, thread_id: threadId, requested_at: now };
     if (v) await admin.from("memory_items").update({ content: vc }).eq("id", v.id);
     else await admin.from("memory_items").insert({ agency_id: member.agency_id, project_id: projectId, type: "vendor", title: c.vendor, content: vc });
