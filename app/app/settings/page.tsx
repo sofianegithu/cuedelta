@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { McpPresets } from "./mcp-presets";
 import { Wallet, Users } from "lucide-react";
 import { getSessionContext } from "@/lib/supabase/server";
 import { CONNECTORS } from "@/lib/connectors";
@@ -55,6 +56,11 @@ export default async function SettingsPage({
       {isSelfHosted() && (
         <div className="mt-6">
           <ProviderKeys isManager={member.role === "manager"} />
+        </div>
+      )}
+      {isSelfHosted() && (
+        <div className="mt-6">
+          <McpPresets isManager={member.role === "manager"} />
         </div>
       )}
     </div>
