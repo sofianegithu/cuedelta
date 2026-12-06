@@ -3,7 +3,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { drainJobs } from "@/lib/jobs/drain";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { STARTER_AGENTS, BOSS_AGENT, DEFAULT_MODEL } from "@/lib/agents/starter-library";
+import { STARTER_AGENTS, BOSS_AGENT, DEFAULT_MODEL, dbDepartment } from "@/lib/agents/starter-library";
 import { planCrew, fallbackCrew, PlannedAgent } from "@/lib/agents/auto-assign";
 import { RegistryModel } from "@/lib/llm/adapter";
 import { projectLimitFor } from "@/lib/guards";
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     agency_id: member.agency_id,
     project_id: project.id,
     name: a.name,
-    department: a.key.startsWith("custom:") ? "custom" : a.key,
+    department: dbDepartment(a.key),
     instructions: a.instructions,
     model_id: DEFAULT_MODEL,
     is_starter: true,

@@ -1,5 +1,7 @@
 "use client";
 import { Md } from "./md";
+import { EmailDraftCard } from "./email-draft-card";
+import { roleOf } from "@/lib/agents/starter-library";
 
 import { DecisionTray } from "./decision-tray";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -249,7 +251,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
       {agents.map((a) => (
         <button key={a.id} type="button" role="radio" aria-checked={addressTo === a.id} onClick={() => setAddressTo(addressTo === a.id ? "" : a.id)}
           className={`shrink-0 inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-xs transition ${addressTo === a.id ? "bg-[var(--accent-soft)] text-[var(--accent)] font-medium ring-1 ring-[var(--accent)]/50" : "text-dim hover:bg-[var(--panel-raised)]"}`}>
-          <AgentAvatar name={a.name} department={a.department} size={20} /> {a.name}
+          <AgentAvatar name={a.name} department={roleOf(a)} size={20} /> {a.name}
         </button>
       ))}
     </div>
@@ -360,7 +362,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
           const secs = since ? Math.max(0, Math.floor((now - since) / 1000)) : null;
           return (
             <article key={`thinking-${a.id}`} className="flex gap-3 items-end" aria-label={`${a.name} is working`}>
-              <AgentAvatar name={a.name} department={a.department} working size={44} />
+              <AgentAvatar name={a.name} department={roleOf(a)} working size={44} />
               <div className="panel rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-3" style={{ background: "var(--accent-soft)", borderColor: "var(--accent)" }}>
                 <WorkingDots />
                 <span className="text-sm text-dim">
@@ -429,7 +431,7 @@ function RoomEventRow({
   projectId?: string;
   canDecide?: boolean;
 }) {
-  const meta = DEPARTMENT_META[event.department ?? ""] ?? DEPARTMENT_META.custom;
+  const meta = DEPARTMENT_META[agent ? roleOf(agent) : (event.department ?? "")] ?? DEPARTMENT_META.custom;
   const time = new Date(event.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const blocks = safeBlocks(event.blocks);
 
@@ -478,7 +480,7 @@ function RoomEventRow({
   return (
     <article className="flex gap-3" style={{ ["--dept-color" as string]: meta.hue }}>
       {isAgent ? (
-        <AgentAvatar name={agent?.name ?? "Agent"} department={event.department ?? "custom"} size={44} />
+        <AgentAvatar name={agent?.name ?? "Agent"} department={agent ? roleOf(agent) : (event.department ?? "custom")} size={44} />
       ) : (
         <span className="w-10 h-10 mt-0.5 rounded-full shrink-0 flex items-center justify-center text-[11px] font-medium bg-[var(--panel-raised)] text-dim" aria-hidden>
           {(authorName ?? "?").slice(0, 2).toUpperCase()}
@@ -577,6 +579,8 @@ function BlockCard({ block, onAnswer, projectId, canDecide, agentId }: { block: 
       </div>
     );
   }
+
+  if (block.type === "email_draft") return <EmailDraftCard block={block} projectId={projectId} canDecide={canDecide} />;
 
   if (block.type === "approval") {
     return <ApprovalCard block={block} projectId={projectId} canDecide={canDecide} agentId={agentId} onAnswer={onAnswer} />;

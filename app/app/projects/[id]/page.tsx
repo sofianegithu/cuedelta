@@ -54,6 +54,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <Link href={`/app/projects/${id}/cards`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             Cards {(cards ?? []).length > 0 && <span className="font-num text-[var(--warn)]">{(cards ?? []).length}</span>}
           </Link>
+          <Link href={`/app/projects/${id}/vendors`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
+            Vendors
+          </Link>
           <Link href={`/app/projects/${id}/memory`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             Memory
           </Link>

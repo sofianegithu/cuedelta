@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
-import { STARTER_AGENTS, DEPARTMENT_META } from "@/lib/agents/starter-library";
+import { STARTER_AGENTS, DEPARTMENT_META, DEPARTMENT_GROUPS } from "@/lib/agents/starter-library";
 import { PROJECT_TEMPLATES } from "@/lib/templates";
 
 const EVENT_TYPES = [
@@ -106,27 +106,34 @@ export default function NewProjectWizard() {
               <span className="block text-xs text-faint">Recommended - an agent reads your brief and staffs the crew, adding specialists when the event needs them.</span>
             </span>
           </label>
-          <ul className={`grid gap-2 sm:grid-cols-2 ${autoAssign ? "opacity-40 pointer-events-none" : ""}`}>
-            {STARTER_AGENTS.map((a) => {
-              const on = crew.includes(a.key);
-              const meta = DEPARTMENT_META[a.key];
-              return (
-                <li key={a.key}>
-                  <button type="button" onClick={() => toggleCrew(a.key)} aria-pressed={on}
-                    className={`w-full text-left p-3.5 rounded-xl hairline transition flex items-start gap-3 ${
-                      on ? "bg-[var(--panel-raised)]" : "opacity-55 hover:opacity-80"
-                    }`}>
-                    <span className="dept-dot mt-1.5" style={{ ["--dept-color" as string]: meta.hue }} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">{a.name}</span>
-                      <span className="block text-xs text-faint">{a.tagline}</span>
-                    </span>
-                    {on && <Check size={15} className="text-[var(--ok)] shrink-0 mt-0.5" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className={`space-y-4 ${autoAssign ? "opacity-40 pointer-events-none" : ""}`}>
+            {DEPARTMENT_GROUPS.filter((g) => STARTER_AGENTS.some((a) => g.members.includes(a.key))).map((g) => (
+              <div key={g.key}>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-faint font-semibold mb-2">{g.label}</p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+                    {STARTER_AGENTS.filter((a) => g.members.includes(a.key)).map((a) => {
+                      const on = crew.includes(a.key);
+                      const meta = DEPARTMENT_META[a.key];
+                      return (
+                        <li key={a.key}>
+                          <button type="button" onClick={() => toggleCrew(a.key)} aria-pressed={on}
+                            className={`w-full text-left p-3.5 rounded-xl hairline transition flex items-start gap-3 ${
+                              on ? "bg-[var(--panel-raised)]" : "opacity-55 hover:opacity-80"
+                            }`}>
+                            <span className="dept-dot mt-1.5" style={{ ["--dept-color" as string]: meta.hue }} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-medium">{a.name}</span>
+                              <span className="block text-xs text-faint">{a.tagline}</span>
+                            </span>
+                            {on && <Check size={15} className="text-[var(--ok)] shrink-0 mt-0.5" />}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="panel p-6">

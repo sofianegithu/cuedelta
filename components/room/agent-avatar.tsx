@@ -2,7 +2,7 @@
 
 import { Buddy, type Kind } from "@/components/landing/buddy";
 
-const KIND: Record<string, Kind> = { creative: "creative", budget: "budget", runofshow: "show", clientcomms: "comms", boss: "boss", custom: "custom" };
+const KIND: Record<string, Kind> = { creative: "creative", budget: "budget", runofshow: "show", clientcomms: "comms", boss: "boss", vendor: "comms", custom: "custom" };
 
 /** Agent avatar in the landing look: the 3D clay buddy for every agent; hired specialists get the recolored custom buddy. */
 export function AgentAvatar({ name, department, working = false, queued = false, size = 40 }: { name: string; department: string; working?: boolean; queued?: boolean; size?: number }) {

@@ -51,6 +51,15 @@ export const Block = z.discriminatedUnion("type", [
     effect: z.enum(["spend", "external"]).default("external"),
     cost: z.string().max(60).optional(),
   }),
+  // A vendor email the Vendor Liaison drafted. Nothing sends until a manager approves these exact words.
+  z.object({
+    type: z.literal("email_draft"),
+    vendor: z.string().min(1).max(120),
+    to: z.string().min(3).max(200),
+    subject: z.string().min(1).max(200),
+    body: z.string().min(1).max(3000),
+    draftId: z.string().max(60).optional(),
+  }),
   // Added by the platform (never by an agent) when a reply used web results.
   z.object({
     type: z.literal("sources"),

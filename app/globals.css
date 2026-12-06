@@ -7,6 +7,7 @@
   --dept-budget: #3f7a52;
   --dept-runofshow: #b07e10;
   --dept-clientcomms: #3e7fa8;
+  --dept-vendor: #b5546b;
   --dept-boss: #4a4234;
 
   --radius-card: 14px;
@@ -47,6 +48,7 @@
   --warn: #a87614;
   --ok: #3f7a52;
   --boss-ink: #4a4234;
+  --dept-vendor: #b5546b;
   --dept-boss: #4a4234;
 }
 
