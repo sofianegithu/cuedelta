@@ -10,7 +10,14 @@ export interface ProviderSpec {
   defaultBaseUrl: string;
   keyPlaceholder: string;
   docsUrl: string;
+  /** Local or self-run servers: the key is optional and http on a private host is allowed. */
+  keyOptional?: boolean;
+  /** Base URL is required from the admin (any OpenAI-compatible endpoint). */
+  custom?: boolean;
+  hint?: string;
 }
+
+export const NO_KEY = "not-required";
 
 export const PROVIDERS: ProviderSpec[] = [
   { id: "openai", label: "OpenAI", defaultBaseUrl: "https://api.openai.com/v1", keyPlaceholder: "sk-...", docsUrl: "https://platform.openai.com/api-keys" },
@@ -23,6 +30,8 @@ export const PROVIDERS: ProviderSpec[] = [
   { id: "groq", label: "Groq", defaultBaseUrl: "https://api.groq.com/openai/v1", keyPlaceholder: "gsk_...", docsUrl: "https://console.groq.com/keys" },
   { id: "xai", label: "xAI", defaultBaseUrl: "https://api.x.ai/v1", keyPlaceholder: "xai-...", docsUrl: "https://console.x.ai" },
   { id: "together", label: "Together", defaultBaseUrl: "https://api.together.xyz/v1", keyPlaceholder: "...", docsUrl: "https://api.together.xyz/settings/api-keys" },
+  { id: "ollama", label: "Ollama (local)", defaultBaseUrl: "http://localhost:11434/v1", keyPlaceholder: "No key needed", docsUrl: "https://ollama.com/download", keyOptional: true, hint: "Runs on your own machine. Use the address your server can reach, for example http://host.docker.internal:11434/v1 from Docker." },
+  { id: "openai-compatible", label: "OpenAI-compatible endpoint", defaultBaseUrl: "", keyPlaceholder: "Key, if your server needs one", docsUrl: "https://platform.openai.com/docs/api-reference", keyOptional: true, custom: true, hint: "Any server that speaks the same chat API: vLLM, LM Studio, LiteLLM, llama.cpp and similar. Enter its /v1 address." },
 ];
 
 export function getProvider(id: string): ProviderSpec | undefined {
@@ -30,7 +39,16 @@ export function getProvider(id: string): ProviderSpec | undefined {
 }
 
 /** Base URL must be a plain https URL with no path tricks. */
-export function validateBaseUrl(raw: string): { ok: boolean; value: string; error?: string } {
+export function isPrivateHost(h: string): boolean {
+  const host = h.toLowerCase();
+  if (host === "localhost" || host === "host.docker.internal" || host.endsWith(".local") || host.endsWith(".internal") || host === "[::1]") return true;
+  const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+export function validateBaseUrl(raw: string, opts: { allowPrivateHttp?: boolean } = {}): { ok: boolean; value: string; error?: string } {
   const value = raw.trim().replace(/\/+$/, "");
   if (!value) return { ok: false, value, error: "Base URL is required" };
   let u: URL;
@@ -39,12 +57,14 @@ export function validateBaseUrl(raw: string): { ok: boolean; value: string; erro
   } catch {
     return { ok: false, value, error: "Not a valid URL" };
   }
-  if (u.protocol !== "https:") return { ok: false, value, error: "Must be https" };
+  const plainOk = opts.allowPrivateHttp && u.protocol === "http:" && isPrivateHost(u.hostname);
+  if (u.protocol !== "https:" && !plainOk) return { ok: false, value, error: opts.allowPrivateHttp ? "Must be https, or http on localhost or a private network address" : "Must be https" };
   if (u.username || u.password || u.search || u.hash) return { ok: false, value, error: "No credentials, query or fragment in the URL" };
   return { ok: true, value };
 }
 
 export function maskKey(key: string): string {
+  if (key === NO_KEY) return "No key";
   if (key.length <= 8) return "••••";
   return `${key.slice(0, 4)}••••${key.slice(-4)}`;
 }
@@ -65,7 +85,7 @@ export async function testProviderKey(providerId: string, apiKey: string, baseUr
     headers["x-goog-api-key"] = apiKey;
   } else {
     url = `${base}/models`;
-    headers["authorization"] = `Bearer ${apiKey}`;
+    if (apiKey !== NO_KEY) headers["authorization"] = `Bearer ${apiKey}`;
   }
   try {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { KeyRound, Check, X, Loader2, ExternalLink } from "lucide-react";
 
-interface ProviderSpec { id: string; label: string; defaultBaseUrl: string; keyPlaceholder: string; docsUrl: string }
+interface ProviderSpec { id: string; label: string; defaultBaseUrl: string; keyPlaceholder: string; docsUrl: string; keyOptional?: boolean; custom?: boolean; hint?: string }
 interface Configured { provider: string; masked: string; base_url: string; status: string; last_error: string | null }
 
 export function ProviderKeys({ isManager }: { isManager: boolean }) {
@@ -75,14 +75,14 @@ export function ProviderKeys({ isManager }: { isManager: boolean }) {
                 {conf && <span className="text-[11px] font-num text-faint">{conf.masked}</span>}
                 <span className="flex-1" />
                 <a href={p.docsUrl} target="_blank" rel="noreferrer" className="text-[11px] text-dim flex items-center gap-0.5 hover:underline">
-                  Get a key <ExternalLink size={10} />
+                  {p.keyOptional ? "Docs" : "Get a key"} <ExternalLink size={10} />
                 </a>
                 <button
                   type="button"
                   onClick={() => { setOpen(expanded ? null : p.id); setKey(""); setBaseUrl(conf?.base_url ?? p.defaultBaseUrl); }}
                   className="text-xs px-2.5 py-1 rounded-lg hairline hover:bg-[var(--panel-raised)]"
                 >
-                  {expanded ? "Close" : conf ? "Edit" : "Add key"}
+                  {expanded ? "Close" : conf ? "Edit" : p.keyOptional ? "Set up" : "Add key"}
                 </button>
               </div>
               {conf?.status === "failed" && !expanded && (
@@ -90,6 +90,7 @@ export function ProviderKeys({ isManager }: { isManager: boolean }) {
               )}
               {expanded && (
                 <div className="mt-3 space-y-2">
+                  {p.hint && <p className="text-[11px] text-dim">{p.hint}</p>}
                   <input
                     type="password"
                     value={key}
@@ -109,7 +110,7 @@ export function ProviderKeys({ isManager }: { isManager: boolean }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
-                      disabled={busy !== null || key.trim().length < 8}
+                      disabled={busy !== null || (key.trim().length < 8 && !p.keyOptional) || (p.custom && !baseUrl.trim())}
                       onClick={() => save(p.id)}
                       className="text-xs px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white disabled:opacity-40"
                     >
@@ -117,8 +118,8 @@ export function ProviderKeys({ isManager }: { isManager: boolean }) {
                     </button>
                     <button
                       type="button"
-                      disabled={busy !== null || (!conf && key.trim().length < 8)}
-                      onClick={() => test(p.id, key.trim().length >= 8)}
+                      disabled={busy !== null || (!conf && key.trim().length < 8 && !(p.keyOptional && baseUrl.trim()))}
+                      onClick={() => test(p.id, key.trim().length >= 8 || !!(p.keyOptional && baseUrl.trim()))}
                       className="text-xs px-3 py-1.5 rounded-lg hairline hover:bg-[var(--panel-raised)] disabled:opacity-40"
                     >
                       {busy === `test-${p.id}` ? <Loader2 size={12} className="animate-spin" /> : "Test connection"}

@@ -2,7 +2,7 @@ import { isSelfHosted } from "@/lib/deployment";
 import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { PROVIDERS, getProvider, validateBaseUrl, maskKey } from "@/lib/llm/providers";
+import { PROVIDERS, NO_KEY, getProvider, validateBaseUrl, maskKey } from "@/lib/llm/providers";
 
 export const runtime = "nodejs";
 
@@ -41,11 +41,11 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   const providerId = String(body.provider ?? "");
-  const apiKey = String(body.api_key ?? "").trim();
   const spec = getProvider(providerId);
   if (!spec) return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
+  const apiKey = String(body.api_key ?? "").trim() || (spec.keyOptional ? NO_KEY : "");
   if (apiKey.length < 8) return NextResponse.json({ error: "Key looks too short" }, { status: 400 });
-  const bu = validateBaseUrl(String(body.base_url || spec.defaultBaseUrl));
+  const bu = validateBaseUrl(String(body.base_url || spec.defaultBaseUrl), { allowPrivateHttp: !!spec.keyOptional });
   if (!bu.ok) return NextResponse.json({ error: bu.error }, { status: 400 });
 
   const admin = getAdminSupabase();
