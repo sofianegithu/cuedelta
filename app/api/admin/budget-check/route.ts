@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasDrainSecret } from "@/lib/safe-compare";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -12,8 +13,7 @@ const levelOf = (used: number, budget: number): Level | null => (!budget ? null 
  * Budgets: DAILY_BUDGET_USD and MONTHLY_BUDGET_USD. Unset budgets are skipped.
  */
 export async function POST(req: Request) {
-  const secret = process.env.DRAIN_SECRET;
-  if (!secret || req.headers.get("x-drain-secret") !== secret) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!hasDrainSecret(req)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const admin = getAdminSupabase();
   const now = new Date();
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));

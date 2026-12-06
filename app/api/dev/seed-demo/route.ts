@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasDrainSecret } from "@/lib/safe-compare";
 import { randomBytes } from "crypto";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { STARTER_AGENTS, BOSS_AGENT, DEFAULT_MODEL } from "@/lib/agents/starter-library";
@@ -17,8 +18,9 @@ const DEMO_PROJECT = "Lumen Gala 2026";
  * Returns the demo login password once, over this protected channel only.
  */
 export async function POST(req: Request) {
-  const secret = req.headers.get("x-drain-secret");
-  if (!process.env.DRAIN_SECRET || secret !== process.env.DRAIN_SECRET) {
+  // Off unless ALLOW_DEMO_SEED=1 is set on the worker: never reachable in normal production.
+  if (process.env.ALLOW_DEMO_SEED !== "1") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!hasDrainSecret(req)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const admin = getAdminSupabase();

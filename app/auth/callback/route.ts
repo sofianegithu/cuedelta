@@ -4,6 +4,12 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
+/** Same-site paths only: reject protocol-relative ("//host") and backslash tricks ("/\\host"). */
+function safeNext(next: string | null): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || /[\u0000-\u001f]/.test(next)) return "/app";
+  return next;
+}
+
 /** OAuth return point: swap the code for a session (cookies set server-side), then send the user to the right place. */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -27,5 +33,5 @@ export async function GET(req: Request) {
   const { data: member } = await admin.from("members").select("id").eq("user_id", user.id).maybeSingle();
   if (!member) return NextResponse.redirect(new URL("/signup/finish", origin));
 
-  return NextResponse.redirect(new URL(next && next.startsWith("/") ? next : "/app", origin));
+  return NextResponse.redirect(new URL(safeNext(next), origin));
 }
