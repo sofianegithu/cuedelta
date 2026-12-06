@@ -21,11 +21,11 @@ export async function POST(req: Request) {
   const brief = String(body.brief ?? "").slice(0, 20000);
   const creditCap = body.creditCap === null || body.creditCap === undefined || body.creditCap === ""
     ? null
-    : Math.max(0, Number(body.creditCap));
+    : Number(body.creditCap);
   const crew: string[] | null = Array.isArray(body.crew) ? body.crew.map(String) : null;
   if (!name) return NextResponse.json({ error: "Project name is required" }, { status: 400 });
-  if (creditCap !== null && !Number.isFinite(creditCap)) {
-    return NextResponse.json({ error: "Credit cap must be a number" }, { status: 400 });
+  if (creditCap !== null && (!Number.isFinite(creditCap) || creditCap <= 0)) {
+    return NextResponse.json({ error: "The credit cap must be a number above 0. Leave it empty for no cap." }, { status: 400 });
   }
 
   // Plan limit on active projects (matches the pricing page).

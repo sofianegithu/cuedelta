@@ -24,7 +24,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       .select("payload")
       .eq("kind", "agent_run")
       .eq("status", "queued")
-      .eq("payload->>projectId", projectId),
+      .eq("payload->>projectId", projectId)
+      .gte("created_at", new Date(Date.now() - 600_000).toISOString()),
   ]);
 
   const live = (runs ?? []).filter((r) => r.error !== "stopped");

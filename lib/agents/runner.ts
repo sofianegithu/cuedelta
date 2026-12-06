@@ -1,6 +1,7 @@
 import { titleSimilarity } from "@/lib/agents/boss";
 import { z } from "zod";
 import { Block } from "../blocks";
+import { budgetWriteFromTable } from "../export/budget.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { fetchChannelContext } from "@/lib/connectors/context";
@@ -169,9 +170,16 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
     .single();
   const { data: spendRaw } = await admin.rpc("project_spend", { p_project: projectId });
   const spend = Number(spendRaw ?? 0);
-  if (project?.credit_cap != null && spend >= Number(project.credit_cap)) {
+  // Count credits already reserved by runs in flight, so parallel runs cannot overshoot the cap together.
+  let inflight = 0;
+  if (project?.credit_cap != null) {
+    const { count } = await admin.from("runs").select("id", { count: "exact", head: true }).eq("project_id", projectId).eq("status", "running").gte("started_at", new Date(Date.now() - 180_000).toISOString());
+    inflight = (count ?? 0) * estimateCredits(regModel, 1500);
+  }
+  if (project?.credit_cap != null && spend + inflight + estimateCredits(regModel, 1500) > Number(project.credit_cap)) {
     await postSystem(admin, agent, `Credit cap reached for this project (${spend.toFixed(2)} of ${Number(project.credit_cap).toFixed(2)}). Agents paused until a manager raises the cap.`);
-    await admin.from("cards").insert({
+    const { data: openCap } = await admin.from("cards").select("id").eq("project_id", projectId).eq("title", "Project credit cap reached").eq("status", "open").limit(1);
+    if (!openCap?.length) await admin.from("cards").insert({
       agency_id: agent.agency_id, project_id: projectId, kind: "risk", department: agent.department,
       severity: "high", title: "Project credit cap reached",
       body: `Agents stopped at ${spend.toFixed(2)} credits (cap ${Number(project.credit_cap).toFixed(2)}). Raise the cap in project settings to resume.`,
@@ -319,6 +327,14 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
       return { runId: run.id, status: "failed", error: "stopped" };
     }
 
+    // A budget table in chat becomes one itemised budget item (totals summed in code), so exports and the pack match the chat.
+    if (agent.department === "budget" && !parsed.memory_writes.some((w) => w.type === "budget_line" && Array.isArray((w.content as { lines?: unknown }).lines))) {
+      for (const b of parsed.blocks) {
+        const bw = budgetWriteFromTable(b);
+        if (bw) { parsed.memory_writes = [...parsed.memory_writes.slice(0, 4), bw as (typeof parsed.memory_writes)[number]]; break; }
+      }
+    }
+
     // memory writes through defined tools only; same type+title updates in place
     const usedIds: string[] = [];
     for (const w of parsed.memory_writes) {
@@ -438,7 +454,11 @@ export async function runAgent(payload: TriggerPayload): Promise<RunResult> {
 }
 
 async function postSystem(admin: SupabaseClient, agent: { agency_id: string; project_id: string; department: string }, body: string) {
+  const text = isSelfHosted() ? body : sanitizeIdentity(body);
+  // Same notice twice in a row (e.g. several blocked runs): post it once.
+  const { data: last } = await admin.from("events").select("body").eq("project_id", agent.project_id).eq("kind", "system").order("created_at", { ascending: false }).limit(1);
+  if (last?.[0]?.body === text) return;
   await admin.from("events").insert({
-    agency_id: agent.agency_id, project_id: agent.project_id, kind: "system", department: agent.department, body: isSelfHosted() ? body : sanitizeIdentity(body),
+    agency_id: agent.agency_id, project_id: agent.project_id, kind: "system", department: agent.department, body: text,
   });
 }

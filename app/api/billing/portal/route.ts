@@ -16,6 +16,8 @@ export async function POST(req: Request) {
   if (!agency?.stripe_customer_id) return NextResponse.json({ error: "No subscription yet" }, { status: 400 });
   const session = await stripe<{ url: string }>("POST", "/billing_portal/sessions", {
     customer: agency.stripe_customer_id,
+    // Optional Cuedelta-branded portal configuration. Without it Stripe uses the account default.
+    ...(process.env.STRIPE_PORTAL_CONFIG ? { configuration: process.env.STRIPE_PORTAL_CONFIG } : {}),
     return_url: `${new URL(req.url).origin}/app/credits`,
   });
   return NextResponse.json({ url: session.url });

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { CapEditor } from "@/components/app/cap-editor";
 import { getSessionContext } from "@/lib/supabase/server";
 import { TeamRoom, type RoomEvent } from "@/components/room/team-room";
 import { CrewStrip } from "@/components/room/crew-strip";
@@ -66,6 +67,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               + Agent
             </Link>
           )}
+          {member.role === "manager" && <CapEditor projectId={id} cap={project.credit_cap != null ? Number(project.credit_cap) : null} />}
           {member.role === "manager" && (
             <a href={`/api/projects/${id}/agents/export`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
               <span className="sm:hidden">Bundle</span><span className="hidden sm:inline">Export team</span>

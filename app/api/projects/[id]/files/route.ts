@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { pdfText, docxText } from "@/lib/extract-text";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 
@@ -68,11 +69,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   let excerpt = "";
   if (TEXTUAL.has(mime)) {
     excerpt = bytes.toString("utf8").replace(/\s+/g, " ").trim().slice(0, 3000);
+  } else if (mime === "application/pdf" || mime.endsWith("wordprocessingml.document")) {
+    const t = mime === "application/pdf" ? await pdfText(new Uint8Array(bytes)) : await docxText(new Uint8Array(bytes));
+    if (t) excerpt = t.replace(/\s+/g, " ").trim().slice(0, 6000);
   }
   const sizeKb = Math.max(1, Math.round(bytes.length / 1024));
   const bodyText = excerpt
     ? `Uploaded ${name} (${sizeKb} KB). Contents:\n${excerpt}`
-    : `Uploaded ${name} (${sizeKb} KB, ${mime}). This file type has no text preview yet; ask a teammate to summarize it if the crew needs its contents.`;
+    : `Uploaded ${name} (${sizeKb} KB). The crew cannot read this ${mime.startsWith("image/") ? "image" : "file"} yet (${mime.startsWith("image/") ? "images are not read" : "no readable text found, it may be scanned"}). Paste the key points into the chat, or upload a text, Word or text-based PDF version.`;
 
   const { data: event, error: eErr } = await admin
     .from("events")

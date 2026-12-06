@@ -20,6 +20,7 @@ export function BillingCard({ plan, status, periodEnd, hasCustomer, banner }: { 
   return (
     <div className="mx-card p-6 mb-8">
       {banner === "success" && <p className="text-sm text-[var(--ok)] font-medium mb-3">Payment received. Your plan and credits update in a few seconds.</p>}
+      {banner === "changed" && <p className="text-sm text-[var(--ok)] font-medium mb-3">Plan changed. The difference is prorated on your next invoice, and your plan and credits update in a few seconds.</p>}
       {banner === "canceled" && <p className="text-sm mx-dim mb-3">Checkout canceled. Nothing was charged.</p>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -30,7 +31,7 @@ export function BillingCard({ plan, status, periodEnd, hasCustomer, banner }: { 
         <div className="flex flex-wrap gap-2">
           {!paid && <button onClick={() => go("/api/billing/checkout", { plan: "studio" }, "studio")} disabled={!!busy} className="px-5 min-h-11 rounded-full bg-[var(--mx-acc)] text-white text-sm font-semibold hover:opacity-90 transition disabled:opacity-50">{busy === "studio" ? "Opening..." : "Upgrade to Studio, $49/mo"}</button>}
           {plan !== "agency" && <button onClick={() => go("/api/billing/checkout", { plan: "agency" }, "agency")} disabled={!!busy} className="px-5 min-h-11 rounded-full hairline text-sm font-semibold hover:bg-[var(--mx-card2)] transition disabled:opacity-50">{busy === "agency" ? "Opening..." : "Agency, $149/mo"}</button>}
-          {hasCustomer && <button onClick={() => go("/api/billing/portal", {}, "portal")} disabled={!!busy} className="px-5 min-h-11 rounded-full hairline text-sm font-semibold hover:bg-[var(--mx-card2)] transition disabled:opacity-50">{busy === "portal" ? "Opening..." : "Manage billing"}</button>}
+          {hasCustomer && paid && <button onClick={() => go("/api/billing/portal", {}, "portal")} disabled={!!busy} className="px-5 min-h-11 rounded-full hairline text-sm font-semibold hover:bg-[var(--mx-card2)] transition disabled:opacity-50">{busy === "portal" ? "Opening..." : "Manage billing"}</button>}
         </div>
       </div>
       {error && <p role="alert" className="mx-err mt-3">{error}</p>}
