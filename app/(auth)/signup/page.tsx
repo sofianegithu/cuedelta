@@ -20,6 +20,8 @@ function SignupForm() {
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [showLogin, setShowLogin] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
   const [emailHint, setEmailHint] = useState<string | null>(null);
   const onToken = useCallback((t: string | null) => setCaptcha(t), []);
 
@@ -32,11 +34,26 @@ function SignupForm() {
     setBusy(true);
     setError(null);
     const supabase = getBrowserSupabase();
-    const { error: signUpError } = await supabase.auth.signUp({ email, password, options: captcha ? { captchaToken: captcha } : undefined });
+    const { data: su, error: signUpError } = await supabase.auth.signUp({
+      email, password,
+      options: {
+        ...(captcha ? { captchaToken: captcha } : {}),
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        // Kept on the account so the workspace is created after the email is confirmed.
+        data: { agency_name: agency, display_name: name, ...(inviteToken ? { invite_token: inviteToken } : {}) },
+      },
+    });
     if (signUpError) {
       setBusy(false);
-      setError(/already registered/i.test(signUpError.message) ? "An account already exists for this email." : signUpError.message);
-      if (/already registered/i.test(signUpError.message)) setShowLogin(true);
+      // Same wording for every failure except password rules, so the form never reveals which emails have accounts.
+      setError(/password/i.test(signUpError.message) ? signUpError.message : "We could not create your account. Check your details and try again, or log in if you already have one.");
+      setShowLogin(true);
+      return;
+    }
+    if (!su.session) {
+      // Email confirmation is on: no session until the link is opened.
+      setBusy(false);
+      setSent(true);
       return;
     }
     const res = await fetch("/api/auth/create-agency", {
@@ -53,6 +70,25 @@ function SignupForm() {
     }
     router.replace("/app");
     router.refresh();
+  }
+
+  async function resend() {
+    setResendMsg(null);
+    const { error: rErr } = await getBrowserSupabase().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+    setResendMsg(rErr ? "Could not resend just now. Wait a minute and try again." : "Sent again. It can take a minute to arrive.");
+  }
+
+  if (sent) {
+    return (
+      <AuthFrame buddy="show" title="Check your inbox" sub={`We sent a confirmation link to ${email}. Open it to finish setting up your workspace.`}>
+        <div className="space-y-4 text-sm mx-dim">
+          <p>Nothing there after a minute? Look in spam, or send it again.</p>
+          <button type="button" onClick={resend} className="mx-btn">Resend the email</button>
+          {resendMsg && <p role="status" className="text-xs">{resendMsg}</p>}
+          <p className="text-center">Wrong address? <button type="button" onClick={() => setSent(false)} className="mx-acc font-medium">Go back</button></p>
+        </div>
+      </AuthFrame>
+    );
   }
 
   return (
