@@ -25,6 +25,7 @@ export default async function AgentBuilderPage({ params }: { params: Promise<{ i
         <>
           <p className="text-dim text-sm mb-8">For {project.name}. Give it a department and clear instructions; the model is picked automatically.</p>
           <AgentBuilderForm projectId={id} />
+          <p className="text-sm text-dim mt-8">Coming from another tool? <Link href={`/app/projects/${id}/agents/import`} className="underline">Import agents from a folder</Link>.</p>
         </>
       )}
     </div>
