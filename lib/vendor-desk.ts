@@ -39,7 +39,7 @@ export function cleanReply(text: string): string {
   const lines = String(text ?? "").replace(/\r/g, "").split("\n");
   const out: string[] = [];
   for (const l of lines) {
-    if (/^\s*>/.test(l) || /^On .{5,80} wrote:\s*$/i.test(l.trim()) || /^-{2,}\s*(original|forwarded)/i.test(l.trim())) break;
+    if (/^\s*>/.test(l) || /^On .{2,80} wrote:\s*$/i.test(l.trim()) || /^-{2,}\s*(original|forwarded)/i.test(l.trim())) break;
     out.push(l);
   }
   return out.join(" ").replace(/https?:\/\/\S+/g, "[link]").replace(/\s+/g, " ").trim().slice(0, 600);
