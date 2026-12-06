@@ -66,6 +66,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               + Agent
             </Link>
           )}
+          {member.role === "manager" && (
+            <a href={`/api/projects/${id}/agents/export`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
+              <span className="sm:hidden">Bundle</span><span className="hidden sm:inline">Export team</span>
+            </a>
+          )}
         </nav>
       </header>
 
