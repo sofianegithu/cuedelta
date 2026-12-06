@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { executeTool } from "@/lib/connectors/composio";
+import { sendMail, mailStub } from "@/lib/connectors/mail";
 import { EMAIL_RE, draftHash, dailyCap, dayKey, sentToday, type DraftContent } from "@/lib/vendor-desk";
 
 export const runtime = "nodejs";
@@ -50,28 +50,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { data: integ } = await admin.from("integrations").select("id, external_account_id, account_label")
     .eq("agency_id", member.agency_id).eq("provider", "gmail").eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (!integ?.external_account_id) return NextResponse.json({ error: "Connect the agency Gmail in Settings first.", code: "no_gmail" }, { status: 400 });
+  if (!integ?.external_account_id && !mailStub()) return NextResponse.json({ error: "Connect the agency Gmail in Settings first.", code: "no_gmail" }, { status: 400 });
 
   // Claim the draft so a double click cannot send twice.
   const { data: claimed } = await admin.from("memory_items").update({ content: { ...c, status: "sending" } }).eq("id", row.id).eq("content->>status", "pending").select("id");
   if (!claimed?.length) return NextResponse.json({ error: "This draft is already being sent." }, { status: 409 });
 
   try {
-    const res = await executeTool<Record<string, unknown>>({
-      toolSlug: "GMAIL_SEND_EMAIL",
-      connectedAccountId: integ.external_account_id,
-      userId: member.agency_id,
-      args: { recipient_email: c.to, subject: c.subject, body: c.body, is_html: false },
-    });
-    const r = (res?.response_data ?? res) as Record<string, unknown>;
-    const threadId = String(r?.threadId ?? r?.thread_id ?? "");
-    const messageId = String(r?.id ?? r?.messageId ?? "");
+    const { threadId, messageId } = await sendMail(admin, member.agency_id, { connectedAccountId: integ?.external_account_id ?? "", label: integ?.account_label ?? null }, { to: c.to, subject: c.subject, body: c.body });
     const now = new Date().toISOString();
     await admin.from("memory_items").update({ content: { ...c, status: "sent", sent_at: now, thread_id: threadId } }).eq("id", row.id);
     await admin.from("app_config").upsert({ key: dayKey(member.agency_id), value: String(used + 1) });
     await admin.from("memory_items").insert({
       agency_id: member.agency_id, project_id: projectId, type: "note", title: `Sent: ${c.vendor}`.slice(0, 120),
-      content: { kind: "send_log", vendor: c.vendor, to: c.to, subject: c.subject, at: now, from: integ.account_label ?? null, by: user.id, draft: row.id, thread_id: threadId, message_id: messageId },
+      content: { kind: "send_log", vendor: c.vendor, to: c.to, subject: c.subject, at: now, from: integ?.account_label ?? (mailStub() ? "test sender" : null), by: user.id, draft: row.id, thread_id: threadId, message_id: messageId },
     });
     // Vendor table row.
     const { data: v } = await admin.from("memory_items").select("id, content").eq("project_id", projectId).eq("type", "vendor").ilike("title", c.vendor).maybeSingle();

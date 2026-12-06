@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { executeTool } from "@/lib/connectors/composio";
+import { readThread, mailStub } from "@/lib/connectors/mail";
 import { cleanReply, readReply } from "@/lib/vendor-desk";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (!proj || proj.agency_id !== member.agency_id) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { data: integ } = await admin.from("integrations").select("external_account_id, account_label")
     .eq("agency_id", member.agency_id).eq("provider", "gmail").eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (!integ?.external_account_id) return NextResponse.json({ error: "Connect the agency Gmail first." }, { status: 400 });
+  if (!integ?.external_account_id && !mailStub()) return NextResponse.json({ error: "Connect the agency Gmail first." }, { status: 400 });
 
   const { data: vendors } = await admin.from("memory_items").select("id, title, content").eq("project_id", projectId).eq("type", "vendor");
   let updated = 0;
@@ -28,11 +28,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     const thread = String(c?.thread_id ?? "");
     if (!thread) continue;
     try {
-      const res = await executeTool<Record<string, unknown>>({
-        toolSlug: "GMAIL_FETCH_MESSAGE_BY_THREAD_ID", connectedAccountId: integ.external_account_id, userId: member.agency_id, args: { thread_id: thread },
-      });
-      const list = ((res?.messages ?? (res?.response_data as Record<string, unknown> | undefined)?.messages ?? []) as Msg[]);
-      const mine = (integ.account_label ?? "").toLowerCase();
+      const list = (await readThread(admin, member.agency_id, { connectedAccountId: integ?.external_account_id ?? "", label: integ?.account_label ?? null }, thread)) as Msg[];
+      const mine = (integ?.account_label ?? "").toLowerCase();
       const replies = list.filter((m) => !(m.labelIds ?? []).includes("SENT") && !(mine && (m.sender ?? "").toLowerCase().includes(mine)));
       const last = replies[replies.length - 1];
       if (!last) continue;
