@@ -88,6 +88,12 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
     if (vendors.length >= 8) break;
   }
 
+  const missing: string[] = [];
+  if (!concept) missing.push("a concept");
+  if (!budgetLines.length) missing.push("a budget");
+  if (!items.some((m) => m.type === "timeline")) missing.push("a run of show");
+  if (!vendors.length) missing.push("vendors");
+
   const dateStr = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const facts = briefFacts(briefText);
   const gradSeed = [...(concept?.title ?? project.name)].reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -168,7 +174,7 @@ export default async function PackPage({ params }: { params: Promise<{ id: strin
           </div>
           <div className="panel hairline rounded-2xl p-5">
             <h3 className="font-semibold text-sm">Nothing leaves without you</h3>
-            <PackApprove projectId={id} version={version} approvedCurrent={approvedCurrent} />
+            <PackApprove projectId={id} version={version} approvedCurrent={approvedCurrent} missing={missing} />
             <p className="text-xs text-faint mt-3">Approving marks this version ready and gives you the client link to send. No email goes out by itself.</p>
           </div>
         </div>

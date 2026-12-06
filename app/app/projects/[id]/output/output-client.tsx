@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Link2, Star, X } from "lucide-react";
 
 interface Item { id: string; type: string; title: string }
@@ -14,6 +14,10 @@ export function OutputClient({ projectId, canManage, deliverables: initialDelive
   const [busy, setBusy] = useState(false);
   const [deliverables, setDeliverables] = useState(initialDeliverables);
   const [candidates, setCandidates] = useState(initialCandidates);
+
+  useEffect(() => {
+    void fetch(`/api/projects/${projectId}/share`).then((r) => r.json()).then((j: { url?: string | null }) => { if (j.url) setShareUrl(j.url); }).catch(() => {});
+  }, [projectId]);
 
   async function makeLink() {
     setBusy(true);

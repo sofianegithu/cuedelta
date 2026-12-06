@@ -46,7 +46,7 @@ export function TeamInviteForm() {
       <button disabled={busy} className="px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-sm disabled:opacity-50">
         {busy ? "..." : "Create invite"}
       </button>
-      {msg && <p className="w-full text-xs text-dim">{msg}</p>}
+      {msg && <p role="alert" className={`w-full text-xs ${/^Invite created/.test(msg) ? "text-dim" : "text-[var(--danger)]"}`}>{msg}</p>}
     </form>
   );
 }

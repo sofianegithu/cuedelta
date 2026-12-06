@@ -2,6 +2,7 @@ import { getSessionContext } from "@/lib/supabase/server";
 import { buildLedgerLines } from "@/lib/ledger-view";
 import { BillingCard } from "@/components/app/billing-card";
 
+import { LocalTime } from "@/components/app/local-time";
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
   const sp = await searchParams;
   const { supabase, member } = await getSessionContext();
@@ -90,7 +91,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             <div className="min-w-0">
               <span>{l.label}</span>
               {l.detail && <span className="text-faint text-xs ml-2">{l.detail}</span>}
-              <div className="text-[11px] text-faint">{new Date(l.when).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
+              <div className="text-[11px] text-faint"><LocalTime iso={l.when} mode="datetime" /></div>
             </div>
             {l.pending ? (
               <span className="text-xs text-faint whitespace-nowrap">in progress</span>

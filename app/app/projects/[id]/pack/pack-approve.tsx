@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export function PackApprove({ projectId, version, approvedCurrent }: { projectId: string; version: number; approvedCurrent: boolean }) {
+export function PackApprove({ projectId, version, approvedCurrent, missing = [] }: { projectId: string; version: number; approvedCurrent: boolean; missing?: string[] }) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">(approvedCurrent ? "done" : "idle");
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -38,9 +38,10 @@ export function PackApprove({ projectId, version, approvedCurrent }: { projectId
 
   return (
     <div className="mt-3">
-      <button type="button" onClick={approve} disabled={state === "sending"} className="rounded-full bg-neutral-900 text-white text-sm font-medium px-5 h-9 hover:bg-neutral-700 transition disabled:opacity-60">
+      <button type="button" onClick={approve} disabled={state === "sending" || missing.length > 0} className="rounded-full bg-neutral-900 text-white text-sm font-medium px-5 h-9 hover:bg-neutral-700 transition disabled:opacity-60">
         {state === "sending" ? "Approving..." : "Approve and send to client"}
       </button>
+      {missing.length > 0 && <p className="text-xs text-dim mt-2">Not ready to send: the pack still needs {missing.join(", ")}.</p>}
       {notice && <p className="text-xs text-red-700 mt-2">{notice}</p>}
     </div>
   );

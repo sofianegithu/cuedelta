@@ -5,6 +5,7 @@ import { clientExcerpt, isInternalChatter } from "@/lib/export/clean.js";
 import { expandBudgetItems } from "@/lib/export/budget.js";
 import { RoomDecisions } from "./room-decisions";
 
+export const metadata = { title: "Proposal", robots: { index: false, follow: false } };
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

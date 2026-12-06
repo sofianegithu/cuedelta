@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionContext } from "@/lib/supabase/server";
+import { ExportLink } from "@/components/app/export-link";
 import { OutputClient } from "./output-client";
 
+import { LocalTime } from "@/components/app/local-time";
 export const dynamic = "force-dynamic";
 
 interface MemItem { id: string; type: string; title: string; content: Record<string, unknown> | null; updated_at: string }
@@ -23,6 +25,8 @@ export default async function ProjectOutputPage({ params }: { params: Promise<{ 
     .maybeSingle();
   if (!project) notFound();
 
+  const { data: agencyPlan } = await supabase.from("agencies").select("plan").eq("id", member.agency_id).maybeSingle();
+  const exportsLocked = ((agencyPlan?.plan as string | undefined) ?? "pilot") === "pilot";
   const [{ data: memory }, { data: cards }] = await Promise.all([
     supabase
       .from("memory_items")
@@ -106,11 +110,11 @@ export default async function ProjectOutputPage({ params }: { params: Promise<{ 
         <div className="flex flex-wrap gap-2">
           <Link href={`/app/projects/${id}/pack`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Proposal pack</Link>
           <Link href={`/app/projects/${id}/bible`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Show bible</Link>
-          <a href={`/api/projects/${id}/export?type=recap`} className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium">Recap PDF</a>
-          <a href={`/api/projects/${id}/export?type=budget`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Budget XLSX</a>
-          <a href={`/api/projects/${id}/export?type=runofshow`} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]">Run of show XLSX</a>
+          <ExportLink href={`/api/projects/${id}/export?type=recap`} locked={exportsLocked} className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium" lockedClassName="px-4 py-2.5 rounded-xl hairline text-sm text-faint opacity-70 inline-flex items-center gap-1.5">Recap PDF</ExportLink>
+          <ExportLink href={`/api/projects/${id}/export?type=budget`} locked={exportsLocked} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]" lockedClassName="px-4 py-2.5 rounded-xl hairline text-sm text-faint opacity-70 inline-flex items-center gap-1.5">Budget XLSX</ExportLink>
+          <ExportLink href={`/api/projects/${id}/export?type=runofshow`} locked={exportsLocked} className="px-4 py-2.5 rounded-xl hairline text-sm hover:bg-[var(--panel-raised)]" lockedClassName="px-4 py-2.5 rounded-xl hairline text-sm text-faint opacity-70 inline-flex items-center gap-1.5">Run of show XLSX</ExportLink>
         </div>
-        <p className="text-[11px] text-faint">Exports are part of Studio and Agency. Free-plan workspaces see an upgrade note instead.</p>
+        <p className="text-[11px] text-faint">Exports are part of Studio and Agency. On the free plan the buttons are locked.</p>
       </section>
 
       {[...byType.entries()].filter(([t]) => t !== "brief").map(([type, list]) => (
@@ -120,7 +124,7 @@ export default async function ProjectOutputPage({ params }: { params: Promise<{ 
             {list.map((m) => (
               <li key={m.id} className="text-sm">
                 <p className="leading-snug">{m.title}</p>
-                <p className="text-[11px] text-faint">{new Date(m.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
+                <p className="text-[11px] text-faint"><LocalTime iso={m.updated_at} /></p>
               </li>
             ))}
           </ul>

@@ -2,7 +2,7 @@ import { getSessionContext } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { buildRecapPdf } from "@/lib/export/recap-pdf.js";
 import { expandBudgetItems } from "@/lib/export/budget.js";
-import { cleanClientProse, clientExcerpt, conceptExcerpt, latestTimelines, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { clientSummary, briefFacts, cleanClientProse, clientExcerpt, conceptExcerpt, latestTimelines, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { buildBudgetXlsx, buildRunOfShowXlsx } from "@/lib/export/xlsx.js";
 
 export const runtime = "nodejs";
@@ -97,11 +97,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const isDebate = (b: string) => /^\s*\[(debate|round)/i.test(b) || /\u00b7\s*round\s*\d/i.test(b.slice(0, 40));
   const bossSummary = outs.find((o) => o.department === "boss" && !isDebate(o.body) && !isInternalChatter(o.body))?.body ?? "";
   const brief = items.find((m) => m.type === "brief");
-  const summary = clientExcerpt(bossSummary, 500) || clientExcerpt(String(((brief?.content ?? {}) as Record<string, unknown>).text ?? ""), 500);
 
   const creativeBodies = dedupeSimilar(outs.filter((o) => o.department === "creative" && !isDebate(o.body) && !isInternalChatter(o.body)).map((o) => o.body));
   const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
   const primary = primaryConcept(items, 420);
+  const summary = clientSummary(String(project?.name ?? "the event"), (project as { event_type?: string })?.event_type, briefFacts(String(((brief?.content ?? {}) as Record<string, unknown>).text ?? "")), primary);
   const concepts = primary ? [{ title: primary.title, body: primary.body, recommended: true }] : (pitches.length ? pitches : creativeBodies).slice(0, 3).map((raw, i) => ({
     title: extractTitle(raw, `Concept ${i + 1}`),
     body: conceptExcerpt(raw, 420),

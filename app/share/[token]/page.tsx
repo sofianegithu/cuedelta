@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { verifyShareToken } from "@/lib/share";
 import { getAdminSupabase } from "@/lib/supabase/admin";
-import { cleanClientProse, clientExcerpt, conceptExcerpt, latestTimelines, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
+import { clientSummary, briefFacts, cleanClientProse, clientExcerpt, conceptExcerpt, latestTimelines, primaryConcept, dedupeSimilar, extractTitle, isInternalChatter } from "@/lib/export/clean.js";
 import { expandBudgetItems } from "@/lib/export/budget.js";
 
+export const metadata = { title: "Proposal", robots: { index: false, follow: false } };
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -44,10 +45,10 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   const brief = items.find((m) => m.type === "brief");
   const briefText = String(((brief?.content ?? {}) as Record<string, unknown>).text ?? "");
   const bossOut = outs.find((o) => o.department === "boss" && !isDebate(o.body) && !isInternalChatter(o.body))?.body ?? "";
-  const summary = clientExcerpt(bossOut, 500) || clientExcerpt(briefText, 500);
   const creativeBodies = dedupeSimilar(outs.filter((o) => o.department === "creative" && !isDebate(o.body) && !isInternalChatter(o.body)).map((o) => o.body));
   const pitches = creativeBodies.filter((b) => /concept|theme|experience/i.test(b));
   const primary = primaryConcept(items, 420);
+  const summary = clientSummary(String(project?.name ?? "the event"), (project as { event_type?: string })?.event_type, briefFacts(String(((brief?.content ?? {}) as Record<string, unknown>).text ?? "")), primary);
   const concepts = primary ? [{ title: primary.title, body: primary.body, recommended: true }] : (pitches.length ? pitches : creativeBodies)
     .slice(0, 2)
     .map((raw, i) => ({ title: extractTitle(raw, `Concept ${i + 1}`), body: conceptExcerpt(raw, 420), recommended: i === 0 }));

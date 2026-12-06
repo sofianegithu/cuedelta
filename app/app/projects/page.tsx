@@ -3,6 +3,7 @@ import { Plus, AlertTriangle } from "lucide-react";
 import { getSessionContext } from "@/lib/supabase/server";
 import { AgentAvatar } from "@/components/room/agent-avatar";
 
+import { LocalTime } from "@/components/app/local-time";
 export default async function ProjectsDashboard() {
   const { supabase, member } = await getSessionContext();
   if (!member) return null;
@@ -83,7 +84,7 @@ export default async function ProjectsDashboard() {
                   {(crew.get(p.id) ?? []).length === 0 && <span className="text-[11px] text-faint">No crew yet</span>}
                 </div>
                 <div className="flex items-center justify-between mt-4 text-[11px] text-faint">
-                  <span>Created {new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                  <span>Created <LocalTime iso={p.created_at} /></span>
                   <span className={(decisions.get(p.id) ?? 0) > 0 ? "text-[var(--accent)] font-medium" : ""}>
                     {(decisions.get(p.id) ?? 0) > 0 ? `${decisions.get(p.id)} waiting on you` : "Nothing waiting"}
                   </span>

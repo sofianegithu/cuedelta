@@ -23,9 +23,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { data: project } = await supabase.from("projects").select("id, agency_id").eq("id", projectId).maybeSingle();
   if (!project || project.agency_id !== member.agency_id) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const status = decision === "approve" ? "approved" : decision === "edit" ? "revised" : "dismissed";
+  const cardTitle = `${effect === "spend" ? "Spend" : "External action"}: ${title}`;
+  // The agent's approval already exists as an open card: close that one instead of adding a second.
+  const { data: openCards } = await supabase.from("cards").select("id").eq("project_id", projectId).eq("agency_id", member.agency_id).eq("title", cardTitle).eq("status", "open");
+  if (openCards?.length) {
+    const { error: uErr } = await supabase.from("cards").update({ status, decided_by: member.id, decided_at: new Date().toISOString(), ...(note ? { body: note } : {}) }).in("id", openCards.map((c) => c.id));
+    if (uErr) return NextResponse.json({ error: "Could not log that. Try again." }, { status: 500 });
+    return NextResponse.json({ ok: true, status });
+  }
   const { error } = await supabase.from("cards").insert({
     agency_id: member.agency_id, project_id: projectId, kind: "decision", severity: "low",
-    title: `${effect === "spend" ? "Spend" : "External action"}: ${title}`,
+    title: cardTitle,
     body: note, status, created_by_member: member.id, decided_by: member.id, decided_at: new Date().toISOString(),
   });
   if (error) return NextResponse.json({ error: "Could not log that. Try again." }, { status: 500 });

@@ -30,6 +30,7 @@ function Col({ title, count, children }: { title: string; count: number; childre
   );
 }
 
+import { LocalTime } from "@/components/app/local-time";
 export default async function BoardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, member } = await getSessionContext();
@@ -79,7 +80,7 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
             <div key={r.id} className="panel-raised rounded-lg p-3">
               <p className="text-xs text-faint mb-1">{r.agents?.name ?? "Agent"}</p>
               <p className="text-sm">Agent run</p>
-              <p className="font-num text-[10px] text-faint mt-1.5" suppressHydrationWarning>{time(r.created_at)}</p>
+              <p className="font-num text-[10px] text-faint mt-1.5" suppressHydrationWarning><LocalTime iso={r.created_at} mode="time" /></p>
             </div>
           ))}
         </Col>

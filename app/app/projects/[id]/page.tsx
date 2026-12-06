@@ -4,6 +4,7 @@ import { CapEditor } from "@/components/app/cap-editor";
 import { getSessionContext } from "@/lib/supabase/server";
 import { TeamRoom, type RoomEvent } from "@/components/room/team-room";
 import { CrewStrip } from "@/components/room/crew-strip";
+import { ExportLink } from "@/components/app/export-link";
 import { LayoutDashboard, Brain } from "lucide-react";
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,6 +28,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       supabase.from("memory_items").select("id, type, title, updated_at").eq("project_id", id).order("updated_at", { ascending: false }).limit(20),
       supabase.from("cards").select("id, kind, title, severity, status").eq("project_id", id).eq("status", "open").limit(20),
     ]);
+
+  const { data: agencyPlan } = await supabase.from("agencies").select("plan").eq("id", member.agency_id).maybeSingle();
+  const exportsLocked = ((agencyPlan?.plan as string | undefined) ?? "pilot") === "pilot";
 
   const memberNames: Record<string, string> = {};
   for (const m of members ?? []) {
@@ -56,12 +60,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <Link href={`/app/projects/${id}/output`} className="px-3 py-1.5 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-medium transition">
             Output
           </Link>
-          <a href={`/api/projects/${id}/export?type=recap`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
+          <ExportLink href={`/api/projects/${id}/export?type=recap`} locked={exportsLocked} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             <span className="sm:hidden">PDF</span><span className="hidden sm:inline">Recap PDF</span>
-          </a>
-          <a href={`/api/projects/${id}/export?type=budget`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
+          </ExportLink>
+          <ExportLink href={`/api/projects/${id}/export?type=budget`} locked={exportsLocked} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
             <span className="sm:hidden">XLSX</span><span className="hidden sm:inline">Budget XLSX</span>
-          </a>
+          </ExportLink>
           {member.role === "manager" && (
             <Link href={`/app/projects/${id}/agents/new`} className="px-3 py-1.5 rounded-lg hairline text-dim hover:text-[var(--text)] transition">
               + Agent

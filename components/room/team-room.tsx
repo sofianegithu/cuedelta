@@ -1,4 +1,5 @@
 "use client";
+import { Md } from "./md";
 
 import { DecisionTray } from "./decision-tray";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -212,6 +213,7 @@ export function TeamRoom({ projectId, initialEvents, agents, memberNames, canPos
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ body: text, ...(to ? { agentId: to } : {}) }),
     });
+    if (res.status === 401) { window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`; return; }
     if (!res.ok) {
       setPending((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !targets.includes(id))));
       if (override === undefined) setDraft(text);
@@ -495,9 +497,9 @@ function RoomEventRow({
             </span>
           )}
         </header>
-        <p className={`text-sm mt-1.5 leading-relaxed ${
+        <div dir="auto" className={`text-sm mt-1.5 leading-relaxed msg-body ${
           isAgent
-            ? "panel hairline rounded-xl rounded-tl-sm px-4 py-3 whitespace-pre-wrap break-words"
+            ? "panel hairline rounded-xl rounded-tl-sm px-4 py-3 break-words"
             : "inline-block rounded-2xl rounded-tl-md bg-[var(--accent-soft)] px-3.5 py-2 whitespace-pre-wrap break-words"
         }`}>
           {isAgent && event.body.startsWith("[Debate") && (
@@ -505,18 +507,14 @@ function RoomEventRow({
               {event.body.startsWith("[Debate settled]") ? "Debate settled" : "Debate"}
             </span>
           )}{" "}
-          {isAgent && live ? <TypedIn text={event.body.replace(/^\[Debate[^\]]*\]\s*/, "")} /> : event.body.replace(/^\[Debate[^\]]*\]\s*/, "")}
-        </p>
+          {isAgent && live ? <TypedIn text={event.body.replace(/^\[Debate[^\]]*\]\s*/, "")} /> : isAgent ? <Md text={event.body.replace(/^\[Debate[^\]]*\]\s*/, "")} /> : event.body.replace(/^\[Debate[^\]]*\]\s*/, "")}
+        </div>
         {blocks.map((b, i) => (
           <BlockCard key={i} block={b} onAnswer={onAnswer} projectId={projectId} canDecide={canDecide} agentId={event.author_agent ?? undefined} />
         ))}
         {event.citations?.length > 0 && (
           <div className="flex gap-1.5 mt-2 flex-wrap">
-            {event.citations.slice(0, 5).map((c) => (
-              <span key={c} className="text-[10px] font-num hairline rounded px-1.5 py-0.5 text-faint">
-                mem:{c.slice(0, 8)}
-              </span>
-            ))}
+            <span className="text-[10px] hairline rounded px-1.5 py-0.5 text-faint">Based on {event.citations.length} project note{event.citations.length === 1 ? "" : "s"}</span>
           </div>
         )}
       </div>
@@ -708,7 +706,7 @@ function TypedIn({ text }: { text: string }) {
     const t = setTimeout(() => setN((x) => Math.min(text.length, x + step)), 35);
     return () => clearTimeout(t);
   }, [n, text]);
-  return <>{text.slice(0, n)}</>;
+  return <Md text={text.slice(0, n)} />;
 }
 
 function OptionCard({ option, picked, onPick, disabled }: { option: { label: string; detail?: string; price?: string }; picked: string | null; onPick: (text: string) => void; disabled: boolean }) {
